@@ -24,3 +24,96 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ========================================= */
+/* IDENTIDAD VISUAL DEL SITIO PÚBLICO         */
+/* ========================================= */
+
+@theme inline {
+  --color-brand-primary: var(--brand-primary, #111c2e);
+
+  --color-brand-secondary: var(--brand-secondary, #2563eb);
+
+  --color-brand-accent: var(--brand-accent, #d4af37);
+}
+
+/* ========================================= */
+/* ESTILOS GENERALES DEL SITIO PÚBLICO        */
+/* ========================================= */
+
+.public-site {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.public-site ::selection {
+  background-color: var(--brand-primary);
+  color: #ffffff;
+}
+
+/* ========================================= */
+/* MAPA PÚBLICO - LEAFLET                     */
+/* ========================================= */
+
+.public-property-marker {
+  background: transparent !important;
+  border: none !important;
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+}
+
+.public-property-marker > div {
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.public-property-marker:hover > div {
+  filter: brightness(1.08);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 13px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.18);
+}
+
+.leaflet-popup-content {
+  margin: 12px;
+}
+
+.leaflet-popup-close-button {
+  width: 25px !important;
+  height: 25px !important;
+  border-radius: 50%;
+  background-color: white !important;
+  color: #334155 !important;
+  top: 5px !important;
+  right: 5px !important;
+  font-size: 20px !important;
+}
+
+.leaflet-control-zoom {
+  overflow: hidden;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 9px !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+}
+
+.leaflet-control-zoom a {
+  color: #334155 !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+}
