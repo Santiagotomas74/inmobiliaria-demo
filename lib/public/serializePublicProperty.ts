@@ -4,11 +4,43 @@ import type { PropertyData } from "@/types/property";
 
 import type { PublicProperty } from "@/types/publicProperty";
 
+/* ========================================= */
+/* TIPOS                                     */
+/* ========================================= */
+
 type PropertyDocument = PropertyData & {
   _id: unknown;
 
   createdAt: Date | string;
 };
+
+/* ========================================= */
+/* NORMALIZAR URL                            */
+/* ========================================= */
+
+function normalizeImageUrl(value: unknown): string {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  const normalized = value.trim();
+
+  if (!normalized) {
+    return "";
+  }
+
+  try {
+    const url = new URL(normalized);
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return "";
+    }
+
+    return normalized;
+  } catch {
+    return "";
+  }
+}
 
 /* ========================================= */
 /* SERIALIZAR PROPIEDAD PÚBLICA              */
@@ -17,9 +49,37 @@ type PropertyDocument = PropertyData & {
 export function serializePublicProperty(
   property: PropertyDocument,
 ): PublicProperty {
+  /* ======================================= */
+  /* UBICACIÓN                               */
+  /* ======================================= */
+
   const location = property.showExactLocation
     ? property.location
     : (property.publicLocation ?? null);
+
+  /* ======================================= */
+  /* NORMALIZAR FOTOGRAFÍAS                  */
+  /* ======================================= */
+
+  const originalMainImage = normalizeImageUrl(property.mainImage);
+
+  const imageUrls = (property.images ?? [])
+    .map((image) => normalizeImageUrl(image?.url))
+    .filter(Boolean);
+
+  const uniqueImages = Array.from(
+    new Set([originalMainImage, ...imageUrls].filter(Boolean)),
+  );
+
+  /* ======================================= */
+  /* IMAGEN PRINCIPAL                        */
+  /* ======================================= */
+
+  const mainImage = originalMainImage || uniqueImages[0] || "";
+
+  /* ======================================= */
+  /* RESPUESTA PÚBLICA                       */
+  /* ======================================= */
 
   return {
     _id: String(property._id),
@@ -80,15 +140,19 @@ export function serializePublicProperty(
 
     services: property.services ?? [],
 
-    images: (property.images ?? []).map((image) => ({
-      url: image.url,
+    /* MULTIMEDIA */
+
+    images: uniqueImages.map((url) => ({
+      url,
     })),
 
-    mainImage: property.mainImage,
+    mainImage,
 
     videoUrl: property.videoUrl,
 
     virtualTourUrl: property.virtualTourUrl,
+
+    /* ESTADO */
 
     status: property.status,
 

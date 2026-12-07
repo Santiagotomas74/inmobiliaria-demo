@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChartNoAxesCombined } from "lucide-react";
 
 import {
   LayoutDashboard,
@@ -72,6 +73,16 @@ const menu: {
         label: "Tasaciones",
         href: "/admin/tasaciones",
         icon: ClipboardList,
+      },
+    ],
+  },
+  {
+    title: "ANALÍTICA",
+    items: [
+      {
+        label: "Estadísticas",
+        href: "/admin/estadisticas",
+        icon: ChartNoAxesCombined,
       },
     ],
   },

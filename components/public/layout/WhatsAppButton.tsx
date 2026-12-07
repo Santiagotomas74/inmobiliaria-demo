@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { createPortal } from "react-dom";
 
 import { X } from "lucide-react";
 
@@ -9,6 +11,7 @@ import { FaWhatsapp } from "react-icons/fa6";
 import { usePublicSettings } from "@/context/PublicSettingsContext";
 
 import { getWhatsAppUrl } from "../shared/publicUtils";
+
 import { trackAnalyticsEvent } from "@/services/analyticsService";
 
 /* ========================================= */
@@ -20,12 +23,60 @@ export default function WhatsAppButton() {
 
   const [open, setOpen] = useState(false);
 
+  const [mounted, setMounted] = useState(false);
+
+  /* ======================================= */
+  /* CONFIGURACIÓN                           */
+  /* ======================================= */
+
   const businessName = settings.general.businessName || "Inmobiliaria";
 
-  const whatsappUrl = getWhatsAppUrl(
-    settings.contact.whatsapp,
-    "Hola, quisiera recibir información sobre sus propiedades.",
-  );
+  const whatsappNumber = settings.contact.whatsapp?.trim() || "";
+
+  const whatsappMessage =
+    settings.contact.whatsappMessage?.trim() ||
+    "Hola, quisiera recibir información sobre sus propiedades.";
+
+  const whatsappUrl = getWhatsAppUrl(whatsappNumber, whatsappMessage);
+
+  const isVisible = settings.website.showWhatsAppButton !== false;
+
+  /* ======================================= */
+  /* MONTAJE DEL COMPONENTE                  */
+  /* ======================================= */
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setMounted(true);
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  /* ======================================= */
+  /* CERRAR CON ESCAPE                       */
+  /* ======================================= */
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  /* ======================================= */
+  /* REGISTRAR ESTADÍSTICAS                  */
+  /* ======================================= */
+
   function handleWhatsAppClick() {
     void trackAnalyticsEvent({
       event: "whatsapp_click",
@@ -34,21 +85,59 @@ export default function WhatsAppButton() {
 
       source: "floating_whatsapp",
     });
+
+    setOpen(false);
   }
-  if (!settings.website.showWhatsAppButton || !whatsappUrl) {
+
+  /* ======================================= */
+  /* VALIDAR VISIBILIDAD                     */
+  /* ======================================= */
+  console.log("DEBUG WHATSAPP:", {
+    mounted,
+    isVisible,
+    whatsappNumber,
+    whatsappUrl,
+    showWhatsAppButton: settings.website.showWhatsAppButton,
+  });
+
+  if (!mounted || !isVisible || !whatsappUrl) {
     return null;
   }
 
-  return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-4 sm:bottom-7 sm:right-7">
-      {/* VENTANA DE CONTACTO */}
+  /* ======================================= */
+  /* RENDERIZADO                             */
+  /* ======================================= */
+
+  return createPortal(
+    <div
+      className="
+        pointer-events-none fixed z-[9999]
+        flex flex-col items-end gap-4
+        bottom-[max(20px,env(safe-area-inset-bottom))]
+        right-4
+        sm:bottom-7 sm:right-7
+      "
+    >
+      {/* =================================== */}
+      {/* VENTANA DE CONTACTO                 */}
+      {/* =================================== */}
 
       {open && (
         <div
           id="whatsapp-contact-panel"
-          className="w-[calc(100vw-40px)] max-w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          role="region"
+          aria-label="Contacto por WhatsApp"
+          className="
+            pointer-events-auto
+            w-[calc(100vw-32px)] max-w-80
+            overflow-hidden rounded-2xl
+            border border-slate-200
+            bg-white shadow-2xl
+          "
         >
-          {/* HEADER */}
+          {/* ================================= */}
+          {/* ENCABEZADO                        */}
+          {/* ================================= */}
 
           <div className="flex items-center gap-3 bg-[#075e54] p-4 text-white">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
@@ -65,13 +154,15 @@ export default function WhatsAppButton() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Cerrar WhatsApp"
-              className="rounded-full p-1.5 transition-colors hover:bg-white/10"
+              className="shrink-0 rounded-full p-1.5 transition-colors hover:bg-white/10"
             >
               <X size={20} />
             </button>
           </div>
 
-          {/* MENSAJE */}
+          {/* ================================= */}
+          {/* MENSAJE                           */}
+          {/* ================================= */}
 
           <div className="bg-[#efeae2] p-5">
             <div className="rounded-xl rounded-tl-none bg-white p-4 shadow-sm">
@@ -87,7 +178,9 @@ export default function WhatsAppButton() {
             </div>
           </div>
 
-          {/* ACCIÓN */}
+          {/* ================================= */}
+          {/* INICIAR CONVERSACIÓN              */}
+          {/* ================================= */}
 
           <div className="p-4">
             <a
@@ -95,7 +188,13 @@ export default function WhatsAppButton() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleWhatsAppClick}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#128c4a] px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#087c3d]"
+              className="
+                flex items-center justify-center gap-2
+                rounded-xl bg-[#128c4a]
+                px-4 py-3.5
+                text-sm font-semibold text-white
+                transition-colors hover:bg-[#087c3d]
+              "
             >
               <FaWhatsapp size={20} />
               Iniciar conversación
@@ -104,20 +203,35 @@ export default function WhatsAppButton() {
         </div>
       )}
 
-      {/* BOTÓN FLOTANTE */}
+      {/* =================================== */}
+      {/* BOTÓN FLOTANTE                      */}
+      {/* =================================== */}
 
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen((previous) => !previous)}
         aria-label={
           open ? "Cerrar contacto por WhatsApp" : "Contactar por WhatsApp"
         }
         aria-expanded={open}
         aria-controls={open ? "whatsapp-contact-panel" : undefined}
-        className="group flex h-15 w-15 items-center justify-center rounded-full bg-[#25d366] text-white shadow-xl transition-all hover:scale-105 hover:bg-[#20bd5a] active:scale-95 sm:h-16 sm:w-16"
+        title="Contactar por WhatsApp"
+        className="
+          pointer-events-auto group
+          flex h-[58px] w-[58px]
+          shrink-0 items-center justify-center
+          rounded-full bg-[#25d366]
+          text-white shadow-xl
+          transition-all duration-200
+          hover:scale-105 hover:bg-[#20bd5a]
+          active:scale-95
+          sm:h-16 sm:w-16
+        "
       >
         {open ? <X size={29} /> : <FaWhatsapp size={34} />}
       </button>
-    </div>
+    </div>,
+
+    document.body,
   );
 }

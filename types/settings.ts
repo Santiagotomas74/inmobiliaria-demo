@@ -65,6 +65,7 @@ export type WebsiteSettingsData = {
 
   aboutTitle: string;
   aboutDescription: string;
+  aboutImage: SettingsImage;
 
   seoTitle: string;
   seoDescription: string;

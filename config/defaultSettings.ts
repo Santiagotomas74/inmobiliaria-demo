@@ -82,6 +82,11 @@ export const DEFAULT_SETTINGS: SettingsData = {
     aboutDescription:
       "Trabajamos para ayudarte a encontrar la propiedad que mejor se adapte a tus necesidades.",
 
+    aboutImage: {
+      url: "",
+      publicId: "",
+    },
+
     seoTitle: "Inmobiliaria Demo | Propiedades en venta y alquiler",
 
     seoDescription:

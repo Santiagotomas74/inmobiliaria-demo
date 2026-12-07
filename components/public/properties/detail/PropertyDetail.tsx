@@ -142,8 +142,8 @@ export default function PropertyDetail({ property }: Props) {
           </div>
 
           {/* GALERÍA */}
-
           <PropertyGallery
+            key={property._id}
             images={property.images}
             mainImage={property.mainImage}
             title={property.title}

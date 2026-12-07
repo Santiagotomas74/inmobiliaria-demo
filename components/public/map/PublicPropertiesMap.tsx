@@ -304,8 +304,12 @@ export default function PublicPropertiesMap({
 
     const mapElement = document.createElement("div");
 
+    mapElement.style.position = "absolute";
+    mapElement.style.inset = "0";
     mapElement.style.width = "100%";
     mapElement.style.height = "100%";
+    mapElement.style.overflow = "hidden";
+    mapElement.style.zIndex = "0";
 
     container.appendChild(mapElement);
 
@@ -536,7 +540,11 @@ export default function PublicPropertiesMap({
   return (
     <div
       ref={containerRef}
-      className="h-full w-full bg-slate-100"
+      className="
+      absolute inset-0 z-0
+      h-full w-full min-h-0 min-w-0
+      overflow-hidden bg-slate-100
+    "
       aria-label="Mapa interactivo de propiedades"
     />
   );

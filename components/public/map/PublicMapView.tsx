@@ -319,7 +319,7 @@ export default function PublicMapView() {
   /* ========================================= */
 
   return (
-    <section className="bg-slate-50">
+    <section className="relative isolate w-full min-w-0 overflow-hidden bg-slate-50 mb-5">
       {/* ENCABEZADO */}
 
       <div className="border-b border-slate-200 bg-white px-4 py-5 lg:px-6">
@@ -396,13 +396,26 @@ export default function PublicMapView() {
 
       {/* CONTENIDO PRINCIPAL */}
 
-      <div className="grid lg:h-[calc(100dvh-230px)] lg:min-h-[550px] lg:grid-cols-[370px_minmax(0,1fr)] xl:grid-cols-[420px_minmax(0,1fr)]">
+      <div
+        className="
+    relative isolate grid w-full min-w-0
+    overflow-hidden
+    lg:h-[max(550px,calc(100dvh-230px))]
+    lg:grid-rows-[minmax(0,1fr)]
+    lg:grid-cols-[370px_minmax(0,1fr)]
+    xl:grid-cols-[420px_minmax(0,1fr)]
+  "
+      >
         {/* LISTADO LATERAL */}
 
         <aside
-          className={`min-w-0 flex-col border-r border-slate-200 bg-slate-50 ${
-            mobileView === "list" ? "flex" : "hidden"
-          } lg:flex`}
+          className={`
+    min-h-0 min-w-0 flex-col
+    border-slate-200 bg-slate-50
+    lg:h-full lg:overflow-hidden lg:border-r
+    ${mobileView === "list" ? "flex" : "hidden"}
+    lg:flex
+  `}
         >
           {/* ENCABEZADO DEL LISTADO */}
 
@@ -448,7 +461,13 @@ export default function PublicMapView() {
 
           {/* RESULTADOS */}
 
-          <div className="min-h-0 flex-1 space-y-3 p-3 lg:overflow-y-auto">
+          <div
+            className="
+    min-h-0 min-w-0 flex-1
+    space-y-3 overflow-x-hidden p-3
+    lg:overflow-y-auto lg:overscroll-contain
+  "
+          >
             {loading ? (
               <div className="flex min-h-64 flex-col items-center justify-center gap-3">
                 <LoaderCircle
@@ -520,9 +539,13 @@ export default function PublicMapView() {
         {/* MAPA */}
 
         <div
-          className={`relative isolate min-w-0 overflow-hidden bg-slate-100 ${
-            mobileView === "map" ? "block" : "hidden"
-          } h-[65dvh] min-h-[380px] lg:block lg:h-full lg:min-h-0`}
+          className={`
+    relative isolate z-0
+    h-[65dvh] min-h-[380px] w-full min-w-0
+    overflow-hidden bg-slate-100
+    ${mobileView === "map" ? "block" : "hidden"}
+    lg:block lg:h-full lg:min-h-0
+  `}
         >
           <PublicPropertiesMap
             properties={properties}

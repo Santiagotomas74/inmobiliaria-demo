@@ -92,29 +92,42 @@ export function isValidExternalUrl(value?: string | null): boolean {
 /* WHATSAPP                                  */
 /* ========================================= */
 
+/* ========================================= */
+/* WHATSAPP                                  */
+/* ========================================= */
+
 export function getWhatsAppUrl(
   phone?: string | null,
   message = "",
 ): string | null {
-  if (!phone) return null;
-
-  const normalized = phone.trim();
-
-  if (!normalized.startsWith("+")) {
+  if (!phone?.trim()) {
     return null;
   }
 
-  const digits = normalized.replace(/\D/g, "");
+  /* VALIDAR CARACTERES PERMITIDOS */
 
-  if (digits.length < 8 || digits.length > 15) {
+  if (!/^\+?[\d\s()-]+$/.test(phone.trim())) {
     return null;
   }
+
+  /* NORMALIZAR NÚMERO */
+
+  const digits = phone.replace(/\D/g, "");
+
+  /* VALIDAR FORMATO INTERNACIONAL */
+
+  if (!/^[1-9]\d{7,14}$/.test(digits)) {
+    return null;
+  }
+
+  /* GENERAR ENLACE */
 
   const url = `https://wa.me/${digits}`;
 
-  return message ? `${url}?text=${encodeURIComponent(message)}` : url;
+  return message.trim()
+    ? `${url}?text=${encodeURIComponent(message.trim())}`
+    : url;
 }
-
 /* ========================================= */
 /* TELÉFONO                                  */
 /* ========================================= */

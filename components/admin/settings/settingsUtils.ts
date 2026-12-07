@@ -27,7 +27,9 @@ export function getSettingsImages(data: SettingsData): SettingsImage[] {
     data.branding.favicon,
 
     data.website.heroImage,
-  ].filter((image) => Boolean(image.publicId));
+
+    data.website.aboutImage,
+  ].filter((image): image is SettingsImage => Boolean(image?.publicId));
 }
 
 /* ========================================= */
@@ -44,7 +46,15 @@ export function extractSettingsData(data: SettingsData): SettingsData {
 
     social: data.social,
 
-    website: data.website,
+    website: {
+      ...data.website,
+
+      aboutImage: {
+        url: data.website.aboutImage?.url ?? "",
+
+        publicId: data.website.aboutImage?.publicId ?? "",
+      },
+    },
 
     location: data.location,
   });

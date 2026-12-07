@@ -25,6 +25,7 @@ const colorSchema = z
 
 const imageSchema = z.object({
   url: optionalUrl,
+
   publicId: z.string().max(500),
 });
 
@@ -102,9 +103,13 @@ export const contactSettingsSchema = z.object({
 
 export const socialSettingsSchema = z.object({
   instagram: optionalUrl,
+
   facebook: optionalUrl,
+
   tiktok: optionalUrl,
+
   linkedin: optionalUrl,
+
   youtube: optionalUrl,
 });
 
@@ -113,19 +118,32 @@ export const socialSettingsSchema = z.object({
 /* ========================================= */
 
 export const websiteSettingsSchema = z.object({
+  /* IMAGEN PRINCIPAL */
+
   heroTitle: z.string().trim().min(3, "Ingresá el título principal").max(200),
 
   heroSubtitle: z.string().max(500),
 
   heroImage: imageSchema,
 
+  /* SOBRE NOSOTROS */
+
   aboutTitle: z.string().max(200),
 
   aboutDescription: z.string().max(10000),
 
+  aboutImage: imageSchema.default({
+    url: "",
+    publicId: "",
+  }),
+
+  /* SEO */
+
   seoTitle: z.string().max(150),
 
   seoDescription: z.string().max(300),
+
+  /* VISIBILIDAD */
 
   showFeaturedProperties: z.boolean(),
 
@@ -171,5 +189,9 @@ export const settingsSchema = z.object({
 
   location: locationSettingsSchema,
 });
+
+/* ========================================= */
+/* TIPOS                                     */
+/* ========================================= */
 
 export type UpdateSettingsInput = z.infer<typeof settingsSchema>;

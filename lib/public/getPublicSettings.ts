@@ -23,16 +23,29 @@ export const getPublicSettings = cache(async (): Promise<PublicSettings> => {
 
   const settings = document ?? DEFAULT_SETTINGS;
 
+  /* ===================================== */
+  /* NORMALIZAR CONFIGURACIÓN WEB           */
+  /* ===================================== */
+
+  const website = {
+    ...DEFAULT_SETTINGS.website,
+    ...settings.website,
+  };
+
+  /* ===================================== */
+  /* CONFIGURACIÓN PÚBLICA                  */
+  /* ===================================== */
+
   return {
     general: settings.general,
 
     branding: {
       logo: {
-        url: settings.branding.logo.url,
+        url: settings.branding.logo?.url ?? "",
       },
 
       favicon: {
-        url: settings.branding.favicon.url,
+        url: settings.branding.favicon?.url ?? "",
       },
 
       primaryColor: settings.branding.primaryColor,
@@ -47,11 +60,41 @@ export const getPublicSettings = cache(async (): Promise<PublicSettings> => {
     social: settings.social,
 
     website: {
-      ...settings.website,
+      /* IMAGEN PRINCIPAL */
+
+      heroTitle: website.heroTitle,
+
+      heroSubtitle: website.heroSubtitle,
 
       heroImage: {
-        url: settings.website.heroImage.url,
+        url: website.heroImage?.url ?? "",
       },
+
+      /* SOBRE NOSOTROS */
+
+      aboutTitle: website.aboutTitle,
+
+      aboutDescription: website.aboutDescription,
+
+      aboutImage: {
+        url: website.aboutImage?.url ?? "",
+      },
+
+      /* SEO */
+
+      seoTitle: website.seoTitle,
+
+      seoDescription: website.seoDescription,
+
+      /* VISIBILIDAD */
+
+      showFeaturedProperties: website.showFeaturedProperties,
+
+      showPropertyMap: website.showPropertyMap,
+
+      showWhatsAppButton: website.showWhatsAppButton,
+
+      showValuationSection: website.showValuationSection,
     },
 
     location: settings.location,

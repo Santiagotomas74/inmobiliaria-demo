@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import PropertyStatus from "./PropertyStatus";
+import PropertyMobileCard from "./PropertyMobileCard";
 
 import type {
   Property,
@@ -145,18 +146,19 @@ export default function PropertiesTable({
   const end = Math.min(pagination.page * pagination.limit, pagination.total);
 
   const paginationButtonClass = `
-    flex h-8 w-8 items-center justify-center
-    rounded-lg border border-slate-200
-    bg-white text-slate-600
-    hover:bg-slate-50
-    disabled:cursor-not-allowed disabled:opacity-40
-  `;
+  flex h-10 w-10 shrink-0 items-center justify-center
+  rounded-lg border border-slate-200
+  bg-white text-slate-600
+  transition-colors hover:bg-slate-50
+  disabled:cursor-not-allowed disabled:opacity-40
+  xl:h-8 xl:w-8
+`;
 
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       {/* HEADER */}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-4 sm:px-5">
         <div className="flex items-center gap-3">
           <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
             <Building2 size={19} />
@@ -210,11 +212,38 @@ export default function PropertiesTable({
           </Link>
         </div>
       )}
-
-      {/* TABLA DE PROPIEDADES */}
+      {/* ========================================= */}
+      {/* PROPIEDADES MOBILE Y TABLET               */}
+      {/* ========================================= */}
 
       {!loading && properties.length > 0 && (
-        <div className="overflow-x-auto">
+        <div
+          className="
+      grid min-w-0 grid-cols-1 gap-3
+      bg-slate-50/50 p-3
+      md:grid-cols-2 md:gap-4 md:p-4
+      xl:hidden
+    "
+        >
+          {properties.map((property) => (
+            <PropertyMobileCard
+              key={property._id}
+              property={property}
+              busyId={busyId}
+              onStatusChange={onStatusChange}
+              onToggleActive={onToggleActive}
+              onToggleFeatured={onToggleFeatured}
+              onDuplicate={onDuplicate}
+              onDelete={onDelete}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* TABLA DE PROPIEDADES DESKTOP */}
+
+      {!loading && properties.length > 0 && (
+        <div className="hidden w-full overflow-x-auto xl:block">
           <table className="w-full min-w-[1080px] text-left">
             <thead className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
               <tr>
@@ -488,10 +517,14 @@ export default function PropertiesTable({
         </div>
       )}
 
-      {/* PAGINACIÓN */}
+      {/* ========================================= */}
+      {/* PAGINACIÓN RESPONSIVE                    */}
+      {/* ========================================= */}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 px-4 py-4 sm:px-5">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-4 border-t border-slate-200 px-3 py-4 sm:px-5 xl:flex-row xl:items-center xl:justify-between">
+        {/* INFORMACIÓN Y CANTIDAD POR PÁGINA */}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 xl:justify-start">
           <p className="text-xs text-slate-500">
             Mostrando{" "}
             <span className="font-semibold text-slate-700">
@@ -508,16 +541,27 @@ export default function PropertiesTable({
             disabled={loading}
             value={pagination.limit}
             onChange={(event) => onLimitChange(Number(event.target.value))}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-600 outline-none disabled:opacity-50"
+            className="
+        h-10 rounded-lg border border-slate-200
+        bg-white px-2.5 text-xs text-slate-600
+        outline-none disabled:opacity-50
+      "
           >
             <option value={10}>10 por página</option>
+
             <option value={20}>20 por página</option>
+
             <option value={50}>50 por página</option>
+
             <option value={100}>100 por página</option>
           </select>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {/* CONTROLES */}
+
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+          {/* PRIMERA PÁGINA */}
+
           <button
             type="button"
             title="Primera página"
@@ -526,8 +570,10 @@ export default function PropertiesTable({
             onClick={() => onPageChange(1)}
             className={paginationButtonClass}
           >
-            <ChevronsLeft size={15} />
+            <ChevronsLeft size={17} />
           </button>
+
+          {/* ANTERIOR */}
 
           <button
             type="button"
@@ -537,12 +583,18 @@ export default function PropertiesTable({
             onClick={() => onPageChange(pagination.page - 1)}
             className={paginationButtonClass}
           >
-            <ChevronLeft size={15} />
+            <ChevronLeft size={17} />
           </button>
 
-          <span className="px-2 text-xs font-medium text-slate-600">
-            {pagination.page} de {Math.max(1, pagination.totalPages)}
-          </span>
+          {/* PÁGINA ACTUAL */}
+
+          <div className="min-w-0 px-2 text-center">
+            <p className="text-xs font-semibold text-slate-700">
+              {pagination.page} de {Math.max(1, pagination.totalPages)}
+            </p>
+          </div>
+
+          {/* SIGUIENTE */}
 
           <button
             type="button"
@@ -552,8 +604,10 @@ export default function PropertiesTable({
             onClick={() => onPageChange(pagination.page + 1)}
             className={paginationButtonClass}
           >
-            <ChevronRight size={15} />
+            <ChevronRight size={17} />
           </button>
+
+          {/* ÚLTIMA PÁGINA */}
 
           <button
             type="button"
@@ -563,7 +617,7 @@ export default function PropertiesTable({
             onClick={() => onPageChange(pagination.totalPages)}
             className={paginationButtonClass}
           >
-            <ChevronsRight size={15} />
+            <ChevronsRight size={17} />
           </button>
         </div>
       </div>

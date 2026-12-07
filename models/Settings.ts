@@ -204,6 +204,8 @@ const SocialSchema = new Schema(
 
 const WebsiteSchema = new Schema(
   {
+    /* IMAGEN PRINCIPAL */
+
     heroTitle: {
       type: String,
       required: true,
@@ -219,6 +221,8 @@ const WebsiteSchema = new Schema(
       default: () => ({}),
     },
 
+    /* SOBRE NOSOTROS */
+
     aboutTitle: {
       type: String,
       default: "",
@@ -229,6 +233,16 @@ const WebsiteSchema = new Schema(
       default: "",
     },
 
+    aboutImage: {
+      type: ImageSchema,
+      default: () => ({
+        url: "",
+        publicId: "",
+      }),
+    },
+
+    /* SEO */
+
     seoTitle: {
       type: String,
       default: "",
@@ -238,6 +252,8 @@ const WebsiteSchema = new Schema(
       type: String,
       default: "",
     },
+
+    /* VISIBILIDAD */
 
     showFeaturedProperties: {
       type: Boolean,
@@ -354,6 +370,10 @@ const SettingsSchema = new Schema<SettingsDocument>(
     collection: "settings",
   },
 );
+
+/* ========================================= */
+/* MODELO                                    */
+/* ========================================= */
 
 const Settings =
   (mongoose.models.Settings as Model<SettingsDocument>) ||

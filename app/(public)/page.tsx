@@ -7,7 +7,6 @@ import {
   KeyRound,
   ClipboardCheck,
   MapPin,
-  Building2,
 } from "lucide-react";
 
 import Hero from "@/components/public/home/Hero";
@@ -15,6 +14,8 @@ import Hero from "@/components/public/home/Hero";
 import FeaturedProperties from "@/components/public/home/FeaturedProperties";
 
 import PropertyCategories from "@/components/public/home/PropertyCategories";
+
+import AboutSection from "@/components/public/home/AboutSection";
 
 /* ========================================= */
 /* SERVICIOS                                 */
@@ -60,19 +61,27 @@ const services = [
 export default function HomePage() {
   return (
     <>
-      {/* PORTADA Y BUSCADOR */}
+      {/* ===================================== */}
+      {/* PORTADA Y BUSCADOR                    */}
+      {/* ===================================== */}
 
       <Hero />
 
-      {/* PROPIEDADES DESTACADAS */}
+      {/* ===================================== */}
+      {/* PROPIEDADES DESTACADAS                */}
+      {/* ===================================== */}
 
       <FeaturedProperties />
 
-      {/* CATEGORÍAS */}
+      {/* ===================================== */}
+      {/* CATEGORÍAS                            */}
+      {/* ===================================== */}
 
       <PropertyCategories />
 
-      {/* EXPLORAR MAPA */}
+      {/* ===================================== */}
+      {/* EXPLORAR MAPA                         */}
+      {/* ===================================== */}
 
       <section className="bg-brand-primary/5 py-14 lg:py-20">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-6 lg:grid-cols-2 xl:px-8">
@@ -122,7 +131,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SERVICIOS */}
+      {/* ===================================== */}
+      {/* SERVICIOS                             */}
+      {/* ===================================== */}
 
       <section className="bg-white py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-6 xl:px-8">
@@ -177,45 +188,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SOBRE NOSOTROS */}
+      {/* ===================================== */}
+      {/* SOBRE NOSOTROS                        */}
+      {/* CONFIGURACIÓN DINÁMICA                */}
+      {/* ===================================== */}
 
-      <section className="bg-slate-50 py-16 lg:py-24">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-6 lg:grid-cols-2 xl:px-8">
-          <div className="flex min-h-72 items-center justify-center rounded-3xl bg-brand-primary/5">
-            <Building2
-              size={100}
-              strokeWidth={0.8}
-              className="text-brand-primary/25"
-            />
-          </div>
+      <AboutSection />
 
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-secondary">
-              Sobre nosotros
-            </p>
-
-            <h2 className="mt-4 text-3xl font-bold tracking-tight text-brand-primary sm:text-4xl">
-              Tu inmobiliaria de confianza
-            </h2>
-
-            <p className="mt-6 text-base leading-8 text-slate-500">
-              Nuestro objetivo es acompañarte en cada operación inmobiliaria,
-              brindándote información y asesoramiento personalizado durante todo
-              el proceso.
-            </p>
-
-            <Link
-              href="/nosotros"
-              className="mt-8 inline-flex items-center gap-3 rounded-lg border border-brand-primary px-6 py-3.5 text-sm font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-white"
-            >
-              Conocé más sobre nosotros
-              <ArrowRight size={17} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* TASACIONES */}
+      {/* ===================================== */}
+      {/* TASACIONES                            */}
+      {/* ===================================== */}
 
       <section className="bg-brand-primary py-14 text-white lg:py-20">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-5 sm:px-6 lg:flex-row lg:items-center xl:px-8">

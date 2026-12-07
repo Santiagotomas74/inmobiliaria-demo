@@ -28,8 +28,12 @@ export type PublicBrandingSettings = Omit<
 /* SITIO WEB                                 */
 /* ========================================= */
 
-export type PublicWebsiteSettings = Omit<WebsiteSettingsData, "heroImage"> & {
+export type PublicWebsiteSettings = Omit<
+  WebsiteSettingsData,
+  "heroImage" | "aboutImage"
+> & {
   heroImage: PublicSettingsImage;
+  aboutImage: PublicSettingsImage;
 };
 
 /* ========================================= */

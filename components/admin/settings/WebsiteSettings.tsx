@@ -1,6 +1,11 @@
 "use client";
 
-import { LayoutTemplate, Search, SlidersHorizontal } from "lucide-react";
+import {
+  LayoutTemplate,
+  Search,
+  SlidersHorizontal,
+  Building2,
+} from "lucide-react";
 
 import type {
   SettingsSectionProps,
@@ -14,9 +19,12 @@ import {
   labelClass,
   textareaClass,
   sectionClass,
-  sectionTitleClass,
   sectionDescriptionClass,
 } from "./settingsUtils";
+
+/* ========================================= */
+/* TIPOS                                     */
+/* ========================================= */
 
 type Props = SettingsSectionProps<"website"> & {
   protectedIds: string[];
@@ -29,6 +37,10 @@ type BooleanField = {
     ? K
     : never;
 }[keyof WebsiteSettingsData];
+
+/* ========================================= */
+/* CONFIGURACIÓN DE VISIBILIDAD              */
+/* ========================================= */
 
 const visibilityFields: {
   key: BooleanField;
@@ -57,6 +69,10 @@ const visibilityFields: {
   },
 ];
 
+/* ========================================= */
+/* COMPONENTE PRINCIPAL                      */
+/* ========================================= */
+
 export default function WebsiteSettings({
   data,
   onChange,
@@ -66,7 +82,9 @@ export default function WebsiteSettings({
 }: Props) {
   return (
     <fieldset disabled={disabled} className="space-y-5">
-      {/* HERO PRINCIPAL */}
+      {/* ===================================== */}
+      {/* HERO PRINCIPAL                        */}
+      {/* ===================================== */}
 
       <section className={sectionClass}>
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -79,6 +97,8 @@ export default function WebsiteSettings({
         </p>
 
         <div className="space-y-5">
+          {/* TÍTULO PRINCIPAL */}
+
           <label className="block">
             <span className={labelClass}>Título principal *</span>
 
@@ -93,6 +113,8 @@ export default function WebsiteSettings({
               className={inputClass}
             />
           </label>
+
+          {/* SUBTÍTULO */}
 
           <label className="block">
             <span className={labelClass}>Subtítulo</span>
@@ -109,6 +131,8 @@ export default function WebsiteSettings({
             />
           </label>
 
+          {/* IMAGEN DE PORTADA */}
+
           <SettingsImageUploader
             label="Imagen de portada"
             description="Recomendado: imagen horizontal de 1920 × 1080 píxeles."
@@ -122,16 +146,24 @@ export default function WebsiteSettings({
         </div>
       </section>
 
-      {/* SOBRE NOSOTROS */}
+      {/* ===================================== */}
+      {/* SOBRE NOSOTROS                        */}
+      {/* ===================================== */}
 
       <section className={sectionClass}>
-        <h2 className={sectionTitleClass}>Sobre nosotros</h2>
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <Building2 size={18} className="text-blue-600" />
+          Sobre nosotros
+        </h2>
 
         <p className={sectionDescriptionClass}>
-          Contenido de la sección institucional.
+          Personalizá el título, la descripción y la imagen de presentación de
+          tu inmobiliaria en la página de inicio.
         </p>
 
         <div className="space-y-5">
+          {/* TÍTULO */}
+
           <label className="block">
             <span className={labelClass}>Título</span>
 
@@ -143,9 +175,12 @@ export default function WebsiteSettings({
                   aboutTitle: event.target.value,
                 })
               }
+              placeholder="Tu inmobiliaria de confianza"
               className={inputClass}
             />
           </label>
+
+          {/* DESCRIPCIÓN */}
 
           <label className="block">
             <span className={labelClass}>Descripción</span>
@@ -158,13 +193,44 @@ export default function WebsiteSettings({
                   aboutDescription: event.target.value,
                 })
               }
+              placeholder="Contales a tus visitantes quiénes son y cómo trabajan..."
               className={`${textareaClass} min-h-44`}
             />
           </label>
+
+          {/* IMAGEN SOBRE NOSOTROS */}
+
+          <SettingsImageUploader
+            label="Imagen de la sección Sobre nosotros"
+            description="Recomendado: imagen horizontal de 1200 × 800 píxeles. Podés utilizar una fotografía de la oficina, del equipo de trabajo o de la inmobiliaria."
+            value={
+              data.aboutImage ?? {
+                url: "",
+                publicId: "",
+              }
+            }
+            onChange={(aboutImage) => onChange({ aboutImage })}
+            protectedIds={protectedIds}
+            onBusyChange={onBusyChange}
+            disabled={disabled}
+            variant="cover"
+          />
+
+          {/* INFORMACIÓN ADICIONAL */}
+
+          <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-3">
+            <p className="text-xs leading-relaxed text-blue-700">
+              Esta imagen se mostrará junto al título y la descripción en la
+              página de inicio. Es independiente de las imágenes de la página
+              institucional.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* VISIBILIDAD */}
+      {/* ===================================== */}
+      {/* VISIBILIDAD                           */}
+      {/* ===================================== */}
 
       <section className={sectionClass}>
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -197,19 +263,27 @@ export default function WebsiteSettings({
                 role="switch"
                 aria-label={field.title}
                 aria-checked={data[field.key]}
+                disabled={disabled}
                 onClick={() =>
                   onChange({
                     [field.key]: !data[field.key],
                   })
                 }
-                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                  data[field.key] ? "bg-blue-600" : "bg-slate-300"
-                }`}
+                className={`
+                  relative h-6 w-11 shrink-0
+                  rounded-full transition-colors
+                  disabled:opacity-50
+                  ${data[field.key] ? "bg-blue-600" : "bg-slate-300"}
+                `}
               >
                 <span
-                  className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                    data[field.key] ? "translate-x-6" : "translate-x-1"
-                  } left-0`}
+                  className={`
+                    absolute left-0 top-1
+                    h-4 w-4 rounded-full
+                    bg-white shadow-sm
+                    transition-transform
+                    ${data[field.key] ? "translate-x-6" : "translate-x-1"}
+                  `}
                 />
               </button>
             </div>
@@ -217,7 +291,9 @@ export default function WebsiteSettings({
         </div>
       </section>
 
-      {/* SEO */}
+      {/* ===================================== */}
+      {/* SEO                                   */}
+      {/* ===================================== */}
 
       <section className={sectionClass}>
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -230,6 +306,8 @@ export default function WebsiteSettings({
         </p>
 
         <div className="space-y-5">
+          {/* TÍTULO SEO */}
+
           <label className="block">
             <span className={labelClass}>Título SEO</span>
 
@@ -248,6 +326,8 @@ export default function WebsiteSettings({
               {data.seoTitle.length} caracteres. Recomendado: alrededor de 60.
             </p>
           </label>
+
+          {/* DESCRIPCIÓN SEO */}
 
           <label className="block">
             <span className={labelClass}>Descripción SEO</span>
@@ -268,6 +348,8 @@ export default function WebsiteSettings({
               150 a 160.
             </p>
           </label>
+
+          {/* VISTA PREVIA SEO */}
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p className="mb-3 text-xs font-semibold text-slate-500">
