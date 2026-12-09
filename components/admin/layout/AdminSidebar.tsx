@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesCombined } from "lucide-react";
 
 import {
   LayoutDashboard,
@@ -11,6 +10,8 @@ import {
   MapPinned,
   MessageSquare,
   ClipboardList,
+  CalendarDays,
+  ChartNoAxesCombined,
   Settings,
   ExternalLink,
   ChevronLeft,
@@ -19,12 +20,20 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+/* ========================================= */
+/* TIPOS                                     */
+/* ========================================= */
+
 type MenuItem = {
   label: string;
   href: string;
   icon: LucideIcon;
   exact?: boolean;
 };
+
+/* ========================================= */
+/* MENÚ DE NAVEGACIÓN                        */
+/* ========================================= */
 
 const menu: {
   title: string;
@@ -74,6 +83,11 @@ const menu: {
         href: "/admin/tasaciones",
         icon: ClipboardList,
       },
+      {
+        label: "Agenda",
+        href: "/admin/agenda",
+        icon: CalendarDays,
+      },
     ],
   },
   {
@@ -98,12 +112,20 @@ const menu: {
   },
 ];
 
+/* ========================================= */
+/* PROPIEDADES                               */
+/* ========================================= */
+
 type Props = {
   collapsed: boolean;
   mobileOpen: boolean;
   onToggleCollapse: () => void;
   onCloseMobile: () => void;
 };
+
+/* ========================================= */
+/* COMPONENTE PRINCIPAL                      */
+/* ========================================= */
 
 export default function AdminSidebar({
   collapsed,
@@ -112,6 +134,10 @@ export default function AdminSidebar({
   onCloseMobile,
 }: Props) {
   const pathname = usePathname();
+
+  /* ======================================= */
+  /* DETECTAR RUTA ACTIVA                    */
+  /* ======================================= */
 
   function isActive(item: MenuItem) {
     if (item.exact) {
@@ -128,6 +154,10 @@ export default function AdminSidebar({
 
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   }
+
+  /* ======================================= */
+  /* RENDERIZADO                             */
+  /* ======================================= */
 
   return (
     <>
@@ -195,9 +225,12 @@ export default function AdminSidebar({
 
         {/* NAVEGACIÓN */}
 
-        <nav className="flex-1 overflow-y-auto px-3 py-5">
+        <nav
+          aria-label="Navegación administrativa"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-5"
+        >
           {menu.map((section) => (
-            <div key={section.title} className="mb-6">
+            <div key={section.title} className="mb-6 last:mb-0">
               <p
                 className={`
                   mb-2 px-3 text-[10px] font-semibold
@@ -211,6 +244,7 @@ export default function AdminSidebar({
               <div className="space-y-1">
                 {section.items.map((item) => {
                   const Icon = item.icon;
+
                   const active = isActive(item);
 
                   return (
@@ -218,6 +252,7 @@ export default function AdminSidebar({
                       key={item.href}
                       href={item.href}
                       title={item.label}
+                      aria-label={item.label}
                       aria-current={active ? "page" : undefined}
                       onClick={onCloseMobile}
                       className={`
@@ -259,6 +294,7 @@ export default function AdminSidebar({
             target="_blank"
             rel="noopener noreferrer"
             title="Ver sitio web"
+            aria-label="Ver sitio web"
             className={`
               flex items-center gap-3 rounded-lg
               px-3 py-3 text-sm text-slate-400
@@ -303,6 +339,7 @@ export default function AdminSidebar({
           type="button"
           onClick={onToggleCollapse}
           aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+          aria-expanded={!collapsed}
           className="
             hidden h-11 shrink-0 items-center justify-center
             gap-2 border-t border-white/10

@@ -52,9 +52,6 @@ export function getAnalyticsSessionId(): string | null {
 
     return sessionId;
   } catch {
-    // Alternativa cuando el navegador
-    // bloquea sessionStorage.
-
     try {
       if (!fallbackSessionId) {
         fallbackSessionId = generateSessionId();
@@ -109,7 +106,7 @@ export async function trackAnalyticsEvent(
       keepalive: true,
     });
   } catch {
-    // Un error de analíticas no debe
-    // afectar la experiencia del visitante.
+    // Un error de estadísticas no debe afectar
+    // la experiencia del visitante.
   }
 }

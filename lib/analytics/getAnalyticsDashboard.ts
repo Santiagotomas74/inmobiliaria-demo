@@ -120,6 +120,7 @@ const DAILY_EVENT_FIELDS: Partial<
   whatsapp_click: "whatsappClicks",
   phone_click: "phoneClicks",
   pdf_download: "pdfDownloads",
+  pdf_view: "pdfViews",
   property_share: "propertyShares",
   favorite_add: "favoritesAdded",
 };
@@ -159,6 +160,7 @@ function createEmptyDailyActivity(date: string): AnalyticsDailyActivity {
     whatsappClicks: 0,
     phoneClicks: 0,
     pdfDownloads: 0,
+    pdfViews: 0,
     propertyShares: 0,
     favoritesAdded: 0,
     contactsReceived: 0,

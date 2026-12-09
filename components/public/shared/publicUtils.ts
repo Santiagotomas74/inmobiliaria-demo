@@ -33,6 +33,10 @@ export const PUBLIC_NAVIGATION = [
     label: "Contacto",
     href: "/contacto",
   },
+  {
+    label: "Administración",
+    href: "/admin",
+  },
 ];
 
 /* ========================================= */

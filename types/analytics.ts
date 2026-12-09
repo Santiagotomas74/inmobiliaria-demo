@@ -147,6 +147,8 @@ export interface AnalyticsDailyActivity {
 
   pdfDownloads: number;
 
+  pdfViews: number;
+
   propertyShares: number;
 
   favoritesAdded: number;

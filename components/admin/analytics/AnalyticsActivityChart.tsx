@@ -24,6 +24,8 @@ import { formatAnalyticsNumber, formatChartDate } from "./analyticsUtils";
 
 type Props = {
   data: AnalyticsDailyActivity[];
+
+  propertyMode?: boolean;
 };
 
 type ActivityKey = Exclude<keyof AnalyticsDailyActivity, "date">;
@@ -58,6 +60,11 @@ const METRICS: {
     color: "#ea580c",
   },
   {
+    key: "pdfViews",
+    label: "Visualizaciones PDF",
+    color: "#d97706",
+  },
+  {
     key: "favoritesAdded",
     label: "Favoritos agregados",
     color: "#db2777",
@@ -82,17 +89,25 @@ const METRICS: {
 /* ========================================= */
 /* COMPONENTE                                */
 /* ========================================= */
-
-export default function AnalyticsActivityChart({ data }: Props) {
+export default function AnalyticsActivityChart({
+  data,
+  propertyMode = false,
+}: Props) {
   const gradientId = useId();
 
   const [metric, setMetric] = useState<ActivityKey>("propertyViews");
 
+  const metrics = METRICS.filter(
+    (item) => !propertyMode || item.key !== "valuationsReceived",
+  );
+
   const selectedMetric =
-    METRICS.find((item) => item.key === metric) ?? METRICS[0];
+    metrics.find((item) => item.key === metric) ?? METRICS[0];
+
+  const activeMetric = selectedMetric.key;
 
   const total = data.reduce(
-    (accumulator, item) => accumulator + item[metric],
+    (accumulator, item) => accumulator + (item[activeMetric] ?? 0),
     0,
   );
 
@@ -119,11 +134,11 @@ export default function AnalyticsActivityChart({ data }: Props) {
 
         <select
           aria-label="Métrica del gráfico"
-          value={metric}
+          value={activeMetric}
           onChange={(event) => setMetric(event.target.value as ActivityKey)}
           className="h-9 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-blue-500"
         >
-          {METRICS.map((item) => (
+          {metrics.map((item) => (
             <option key={item.key} value={item.key}>
               {item.label}
             </option>
@@ -208,10 +223,9 @@ export default function AnalyticsActivityChart({ data }: Props) {
                 boxShadow: "0 4px 12px rgb(0 0 0 / 0.06)",
               }}
             />
-
             <Area
               type="monotone"
-              dataKey={metric}
+              dataKey={activeMetric}
               name={selectedMetric.label}
               stroke={selectedMetric.color}
               strokeWidth={2.5}

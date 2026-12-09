@@ -24,6 +24,8 @@ type Props = {
   summary: AnalyticsSummary;
 
   previousSummary: AnalyticsSummary;
+
+  propertyMode?: boolean;
 };
 
 type MetricConfig = {
@@ -127,16 +129,20 @@ const METRICS: MetricConfig[] = [
 /* ========================================= */
 /* COMPONENTE                                */
 /* ========================================= */
-
 export default function AnalyticsSummaryCards({
   summary,
   previousSummary,
+  propertyMode = false,
 }: Props) {
+  const metrics = METRICS.filter(
+    (metric) => !propertyMode || metric.key !== "valuationsReceived",
+  );
+
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-base font-semibold text-slate-800">
-          Resumen general
+          {propertyMode ? "Resumen de la propiedad" : "Resumen general"}
         </h2>
 
         <p className="mt-1 text-xs text-slate-500">
@@ -144,11 +150,19 @@ export default function AnalyticsSummaryCards({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-        {METRICS.map((metric) => (
+      <div
+        className={`grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 ${
+          propertyMode ? "2xl:grid-cols-3" : "2xl:grid-cols-5"
+        }`}
+      >
+        {metrics.map((metric) => (
           <AnalyticsMetricCard
             key={metric.key}
-            title={metric.title}
+            title={
+              propertyMode && metric.key === "propertyViews"
+                ? "Visitas a la propiedad"
+                : metric.title
+            }
             description={metric.description}
             value={summary[metric.key]}
             previousValue={previousSummary[metric.key]}

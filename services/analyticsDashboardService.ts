@@ -14,11 +14,11 @@ const API_URL = "/api/analytics";
 /* FILTROS                                   */
 /* ========================================= */
 
-export type AnalyticsDashboardFilters = {
+export interface AnalyticsDashboardFilters {
   period?: AnalyticsPeriod;
 
   propertyId?: string;
-};
+}
 
 /* ========================================= */
 /* OBTENER ESTADÍSTICAS                       */
@@ -28,21 +28,15 @@ export async function getAnalyticsDashboard(
   filters: AnalyticsDashboardFilters = {},
   signal?: AbortSignal,
 ): Promise<AnalyticsDashboardData> {
-  const params = new URLSearchParams();
+  const searchParams = new URLSearchParams();
 
-  /* PERÍODO */
-
-  params.set("period", filters.period ?? "30");
-
-  /* PROPIEDAD */
+  searchParams.set("period", filters.period ?? "30");
 
   if (filters.propertyId) {
-    params.set("propertyId", filters.propertyId);
+    searchParams.set("propertyId", filters.propertyId);
   }
 
-  /* SOLICITUD */
-
-  const response = await fetch(`${API_URL}?${params.toString()}`, {
+  const response = await fetch(`${API_URL}?${searchParams.toString()}`, {
     method: "GET",
 
     cache: "no-store",
@@ -50,16 +44,7 @@ export async function getAnalyticsDashboard(
     signal,
   });
 
-  /* RESPUESTA */
-
-  const result: AnalyticsDashboardResponse = await response
-    .json()
-    .catch(() => ({
-      success: false,
-      message: "Respuesta inválida del servidor",
-    }));
-
-  /* VALIDAR RESPUESTA */
+  const result: AnalyticsDashboardResponse = await response.json();
 
   if (!response.ok || !result.success || !result.data) {
     throw new Error(
@@ -68,4 +53,22 @@ export async function getAnalyticsDashboard(
   }
 
   return result.data;
+}
+
+/* ========================================= */
+/* ESTADÍSTICAS INDIVIDUALES                  */
+/* ========================================= */
+
+export async function getPropertyAnalytics(
+  propertyId: string,
+  period: AnalyticsPeriod = "30",
+  signal?: AbortSignal,
+): Promise<AnalyticsDashboardData> {
+  return getAnalyticsDashboard(
+    {
+      period,
+      propertyId,
+    },
+    signal,
+  );
 }

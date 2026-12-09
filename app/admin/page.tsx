@@ -15,6 +15,7 @@ import {
   MapPinned,
   MessageSquare,
   ClipboardList,
+  CalendarDays,
   ArrowUpRight,
   RefreshCw,
   AlertCircle,
@@ -24,6 +25,7 @@ import {
 import StatCard from "@/components/admin/dashboard/StatCard";
 import PropertyCharts from "@/components/admin/dashboard/PropertyCharts";
 import RecentProperties from "@/components/admin/dashboard/RecentProperties";
+import DashboardAgenda from "@/components/admin/dashboard/DashboardAgenda";
 
 import type { DashboardData, DashboardResponse } from "@/types/dashboard";
 
@@ -60,30 +62,48 @@ const quickActions = [
     icon: ClipboardList,
     color: "bg-amber-50 text-amber-600",
   },
+  {
+    title: "Agenda",
+    description: "Gestionar visitas, reuniones y compromisos",
+    href: "/admin/agenda",
+    icon: CalendarDays,
+    color: "bg-cyan-50 text-cyan-600",
+  },
 ];
 
 /* ========================================= */
-/* SKELETON                                  */
+/* SKELETON DE ESTADÍSTICAS                  */
 /* ========================================= */
 
-function DashboardSkeleton() {
+function DashboardStatsSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-3 2xl:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-32 rounded-xl border border-slate-200 bg-white p-5"
-          >
-            <div className="h-3 w-24 rounded bg-slate-200" />
+    <div
+      aria-busy="true"
+      className="grid animate-pulse grid-cols-2 gap-4 xl:grid-cols-3 2xl:grid-cols-6"
+    >
+      {Array.from({ length: 6 }).map((_, index) => (
+        <div
+          key={index}
+          className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+        >
+          <div className="h-3 w-24 max-w-full rounded bg-slate-200" />
 
-            <div className="mt-4 h-7 w-12 rounded bg-slate-200" />
+          <div className="mt-4 h-7 w-12 rounded bg-slate-200" />
 
-            <div className="mt-4 h-3 w-full rounded bg-slate-100" />
-          </div>
-        ))}
-      </div>
+          <div className="mt-4 h-3 w-full rounded bg-slate-100" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
+/* ========================================= */
+/* SKELETON DE GRÁFICOS                      */
+/* ========================================= */
+
+function DashboardChartsSkeleton() {
+  return (
+    <div aria-busy="true" className="animate-pulse space-y-6">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <div className="h-80 rounded-xl border border-slate-200 bg-white" />
 
@@ -100,6 +120,10 @@ function DashboardSkeleton() {
 /* ========================================= */
 
 export default function AdminDashboardPage() {
+  /* ======================================= */
+  /* ESTADOS                                 */
+  /* ======================================= */
+
   const [data, setData] = useState<DashboardData | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -108,9 +132,11 @@ export default function AdminDashboardPage() {
 
   const [error, setError] = useState("");
 
-  /* ========================================= */
-  /* OBTENER ESTADÍSTICAS                      */
-  /* ========================================= */
+  const [agendaRefreshKey, setAgendaRefreshKey] = useState(0);
+
+  /* ======================================= */
+  /* OBTENER ESTADÍSTICAS                    */
+  /* ======================================= */
 
   const fetchDashboard = useCallback(
     async (isRefresh = false, signal?: AbortSignal) => {
@@ -134,6 +160,10 @@ export default function AdminDashboardPage() {
           throw new Error(result.message ?? "No se pudo cargar el dashboard");
         }
 
+        if (signal?.aborted) {
+          return;
+        }
+
         setData(result.data);
       } catch (error) {
         if (signal?.aborted) {
@@ -148,6 +178,7 @@ export default function AdminDashboardPage() {
       } finally {
         if (!signal?.aborted) {
           setLoading(false);
+
           setRefreshing(false);
         }
       }
@@ -155,21 +186,49 @@ export default function AdminDashboardPage() {
     [],
   );
 
+  /* ======================================= */
+  /* CARGA INICIAL                           */
+  /* ======================================= */
+
   useEffect(() => {
     const controller = new AbortController();
 
-    void fetchDashboard(false, controller.signal);
+    const timeout = window.setTimeout(() => {
+      void fetchDashboard(false, controller.signal);
+    }, 0);
 
-    return () => controller.abort();
+    return () => {
+      window.clearTimeout(timeout);
+
+      controller.abort();
+    };
   }, [fetchDashboard]);
 
-  return (
-    <div className="space-y-6">
-      {/* ========================================= */}
-      {/* ENCABEZADO                                */}
-      {/* ========================================= */}
+  /* ======================================= */
+  /* ACTUALIZAR DASHBOARD Y AGENDA           */
+  /* ======================================= */
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+  function handleRefresh() {
+    if (loading || refreshing) {
+      return;
+    }
+
+    setAgendaRefreshKey((previous) => previous + 1);
+
+    void fetchDashboard(true);
+  }
+
+  /* ======================================= */
+  /* RENDERIZADO                             */
+  /* ======================================= */
+
+  return (
+    <div className="min-w-0 space-y-6">
+      {/* =================================== */}
+      {/* ENCABEZADO                          */}
+      {/* =================================== */}
+
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Dashboard
@@ -183,7 +242,7 @@ export default function AdminDashboardPage() {
         <button
           type="button"
           disabled={loading || refreshing}
-          onClick={() => void fetchDashboard(true)}
+          onClick={handleRefresh}
           className="
             flex items-center gap-2 rounded-lg
             border border-slate-200 bg-white
@@ -194,13 +253,14 @@ export default function AdminDashboardPage() {
           "
         >
           <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
-          Actualizar
-        </button>
-      </div>
 
-      {/* ========================================= */}
-      {/* BIENVENIDA                                */}
-      {/* ========================================= */}
+          {refreshing ? "Actualizando..." : "Actualizar"}
+        </button>
+      </header>
+
+      {/* =================================== */}
+      {/* BIENVENIDA                          */}
+      {/* =================================== */}
 
       <section
         className="
@@ -230,28 +290,46 @@ export default function AdminDashboardPage() {
           </h2>
 
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-slate-300 sm:text-sm">
-            Administrá tus propiedades, gestioná consultas y mantené actualizado
-            tu catálogo desde un único lugar.
+            Administrá tus propiedades, gestioná consultas, organizá tus
+            compromisos y mantené actualizado tu catálogo desde un único lugar.
           </p>
 
-          <Link
-            href="/admin/propiedades/nueva"
-            className="
-              mt-5 inline-flex items-center gap-2
-              rounded-lg bg-blue-600 px-4 py-2.5
-              text-xs font-semibold text-white
-              transition-colors hover:bg-blue-500
-            "
-          >
-            <Plus size={17} />
-            Publicar propiedad
-          </Link>
+          {/* ACCIONES PRINCIPALES */}
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link
+              href="/admin/propiedades/nueva"
+              className="
+                inline-flex items-center gap-2
+                rounded-lg bg-blue-600 px-4 py-2.5
+                text-xs font-semibold text-white
+                transition-colors hover:bg-blue-500
+              "
+            >
+              <Plus size={17} />
+              Publicar propiedad
+            </Link>
+
+            <Link
+              href="/admin/agenda"
+              className="
+                inline-flex items-center gap-2
+                rounded-lg border border-white/20
+                bg-white/10 px-4 py-2.5
+                text-xs font-semibold text-white
+                transition-colors hover:bg-white/20
+              "
+            >
+              <CalendarDays size={16} />
+              Ver agenda
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* ========================================= */}
-      {/* ERROR                                     */}
-      {/* ========================================= */}
+      {/* =================================== */}
+      {/* ERROR                               */}
+      {/* =================================== */}
 
       {error && (
         <div
@@ -267,6 +345,12 @@ export default function AdminDashboardPage() {
               </p>
 
               <p className="mt-1 text-xs text-red-600">{error}</p>
+
+              {data && (
+                <p className="mt-1 text-xs text-red-600">
+                  Se muestran los últimos datos obtenidos.
+                </p>
+              )}
             </div>
           </div>
 
@@ -282,81 +366,111 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* ========================================= */}
-      {/* CARGA                                     */}
-      {/* ========================================= */}
+      {/* =================================== */}
+      {/* CARGA DE ESTADÍSTICAS               */}
+      {/* =================================== */}
 
-      {loading && <DashboardSkeleton />}
+      {loading && !data && <DashboardStatsSkeleton />}
 
-      {/* ========================================= */}
-      {/* ESTADÍSTICAS                              */}
-      {/* ========================================= */}
+      {/* =================================== */}
+      {/* ESTADÍSTICAS GENERALES              */}
+      {/* =================================== */}
 
-      {!loading && data && (
-        <>
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-3 2xl:grid-cols-6">
-            <StatCard
-              title="Total propiedades"
-              value={data.stats.total}
-              description="Propiedades registradas"
-              icon={Building2}
-              color="blue"
-            />
+      {data && (
+        <div
+          aria-busy={refreshing}
+          className={`
+            grid min-w-0 grid-cols-2 gap-4
+            xl:grid-cols-3 2xl:grid-cols-6
+            transition-opacity
+            ${refreshing ? "opacity-60" : "opacity-100"}
+          `}
+        >
+          <StatCard
+            title="Total propiedades"
+            value={data.stats.total}
+            description="Propiedades registradas"
+            icon={Building2}
+            color="blue"
+          />
 
-            <StatCard
-              title="En venta"
-              value={data.stats.forSale}
-              description="Operaciones de venta"
-              icon={House}
-              color="green"
-            />
+          <StatCard
+            title="En venta"
+            value={data.stats.forSale}
+            description="Operaciones de venta"
+            icon={House}
+            color="green"
+          />
 
-            <StatCard
-              title="En alquiler"
-              value={data.stats.forRent + data.stats.temporaryRent}
-              description="Alquileres registrados"
-              icon={KeyRound}
-              color="purple"
-            />
+          <StatCard
+            title="En alquiler"
+            value={data.stats.forRent + data.stats.temporaryRent}
+            description="Alquileres registrados"
+            icon={KeyRound}
+            color="purple"
+          />
 
-            <StatCard
-              title="Disponibles"
-              value={data.stats.available}
-              description="Propiedades disponibles"
-              icon={CircleCheck}
-              color="green"
-            />
+          <StatCard
+            title="Disponibles"
+            value={data.stats.available}
+            description="Propiedades disponibles"
+            icon={CircleCheck}
+            color="green"
+          />
 
-            <StatCard
-              title="Reservadas"
-              value={data.stats.reserved}
-              description="Propiedades con reserva"
-              icon={Clock3}
-              color="amber"
-            />
+          <StatCard
+            title="Reservadas"
+            value={data.stats.reserved}
+            description="Propiedades con reserva"
+            icon={Clock3}
+            color="amber"
+          />
 
-            <StatCard
-              title="Destacadas"
-              value={data.stats.featured}
-              description="Marcadas como destacadas"
-              icon={Star}
-              color="amber"
-            />
-          </div>
+          <StatCard
+            title="Destacadas"
+            value={data.stats.featured}
+            description="Marcadas como destacadas"
+            icon={Star}
+            color="amber"
+          />
+        </div>
+      )}
 
-          {/* GRÁFICOS */}
+      {/* =================================== */}
+      {/* AGENDA DEL DÍA                      */}
+      {/* =================================== */}
 
+      <DashboardAgenda key={agendaRefreshKey} />
+
+      {/* =================================== */}
+      {/* CARGA DE GRÁFICOS                   */}
+      {/* =================================== */}
+
+      {loading && !data && <DashboardChartsSkeleton />}
+
+      {/* =================================== */}
+      {/* GRÁFICOS                            */}
+      {/* =================================== */}
+
+      {data && (
+        <div
+          aria-busy={refreshing}
+          className={`
+            min-w-0 space-y-6 transition-opacity
+            ${refreshing ? "opacity-60" : "opacity-100"}
+          `}
+        >
           <PropertyCharts stats={data.stats} byCity={data.byCity} />
 
           {/* PROPIEDADES RECIENTES */}
 
           <RecentProperties properties={data.recentProperties} />
-        </>
+        </div>
       )}
 
-      {/* ========================================= */}
-      {/* ACCIONES RÁPIDAS                          */}
-      {/* ========================================= */}
+      {/* =================================== */}
+      {/* ACCIONES RÁPIDAS                    */}
+      {/* =================================== */}
 
       <section>
         <div className="mb-4">
@@ -369,7 +483,7 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           {quickActions.map((action) => {
             const Icon = action.icon;
 
@@ -378,7 +492,7 @@ export default function AdminDashboardPage() {
                 key={action.href}
                 href={action.href}
                 className="
-                  group flex items-center gap-3
+                  group flex min-w-0 items-center gap-3
                   rounded-xl border border-slate-200
                   bg-white p-4 shadow-sm
                   transition-all
@@ -415,7 +529,9 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* FOOTER ADMINISTRATIVO */}
+      {/* =================================== */}
+      {/* FOOTER ADMINISTRATIVO               */}
+      {/* =================================== */}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 py-4 text-[11px] text-slate-400">
         <span>Sistema de gestión inmobiliaria</span>

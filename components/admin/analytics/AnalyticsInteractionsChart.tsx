@@ -21,13 +21,17 @@ import type { AnalyticsSummary } from "@/types/analytics";
 
 type Props = {
   summary: AnalyticsSummary;
+
+  propertyMode?: boolean;
 };
 
 /* ========================================= */
 /* COMPONENTE                                */
 /* ========================================= */
-
-export default function AnalyticsInteractionsChart({ summary }: Props) {
+export default function AnalyticsInteractionsChart({
+  summary,
+  propertyMode = false,
+}: Props) {
   const data = [
     {
       name: "WhatsApp",
@@ -69,7 +73,7 @@ export default function AnalyticsInteractionsChart({ summary }: Props) {
       total: summary.valuationsReceived,
       color: "#0d9488",
     },
-  ];
+  ].filter((item) => !propertyMode || item.name !== "Tasaciones");
 
   return (
     <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
