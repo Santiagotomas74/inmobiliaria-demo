@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import { createPortal } from "react-dom";
-
+import type { Contact } from "@/types/contact";
 import { toast } from "sonner";
 
 import {
@@ -35,7 +35,7 @@ import type { Property } from "@/types/property";
 
 import { createAgendaEvent, updateAgendaEvent } from "@/services/agendaService";
 
-import { getProperties } from "@/services/propertyService";
+import { getProperties, getPropertyById } from "@/services/propertyService";
 
 import {
   createAgendaEventSchema,
@@ -59,6 +59,8 @@ type Props = {
   selectedDate: string;
 
   event?: AgendaEvent;
+
+  contact?: Contact;
 
   onClose: () => void;
 
@@ -143,17 +145,22 @@ function getInputTime(value: string | Date): string {
 /* DATOS INICIALES                           */
 /* ========================================= */
 
-function getInitialData(selectedDate: string, event?: AgendaEvent): FormData {
+function getInitialData(
+  selectedDate: string,
+  event?: AgendaEvent,
+  contact?: Contact,
+): FormData {
+  /* ======================================= */
+  /* EDITAR COMPROMISO EXISTENTE             */
+  /* ======================================= */
+
   if (event) {
     return {
       title: event.title,
-
       description: event.description,
 
       type: event.type,
-
       status: event.status,
-
       priority: event.priority,
 
       date: getDateKey(event.startDate),
@@ -167,30 +174,83 @@ function getInitialData(selectedDate: string, event?: AgendaEvent): FormData {
       allDay: event.allDay,
 
       clientName: event.clientName,
-
       clientPhone: event.clientPhone,
-
       clientEmail: event.clientEmail,
 
       location: event.location,
 
       propertyId: event.propertyId,
-
       propertyTitle: event.propertyTitle,
 
       notes: event.notes,
     };
   }
 
+  /* ======================================= */
+  /* CREAR DESDE UNA CONSULTA                */
+  /* ======================================= */
+
+  if (contact) {
+    const hasProperty = Boolean(contact.propertyId);
+
+    const title = hasProperty
+      ? `Visita a ${contact.propertyTitle || "propiedad"}`
+      : `Reunión con ${contact.name}`;
+
+    const priority: AgendaPriority =
+      contact.priority === "alta"
+        ? "high"
+        : contact.priority === "baja"
+          ? "low"
+          : "normal";
+
+    return {
+      title: title.slice(0, 150),
+
+      description: "",
+
+      type: hasProperty ? "property_visit" : "office_meeting",
+
+      status: "scheduled",
+
+      priority,
+
+      date: selectedDate,
+
+      startTime: "09:00",
+
+      endTime: "",
+
+      endDate: "",
+
+      allDay: false,
+
+      clientName: contact.name,
+
+      clientPhone: contact.phone,
+
+      clientEmail: contact.email,
+
+      location: "",
+
+      propertyId: contact.propertyId ?? null,
+
+      propertyTitle: contact.propertyTitle || "",
+
+      notes: "",
+    };
+  }
+
+  /* ======================================= */
+  /* CREAR COMPROMISO MANUAL                 */
+  /* ======================================= */
+
   return {
     title: "",
-
     description: "",
 
     type: "property_visit",
-
     status: "scheduled",
-
     priority: "normal",
 
     date: selectedDate,
@@ -198,21 +258,17 @@ function getInitialData(selectedDate: string, event?: AgendaEvent): FormData {
     startTime: "09:00",
 
     endTime: "",
-
     endDate: "",
 
     allDay: false,
 
     clientName: "",
-
     clientPhone: "",
-
     clientEmail: "",
 
     location: "",
 
     propertyId: null,
-
     propertyTitle: "",
 
     notes: "",
@@ -236,10 +292,10 @@ function toISODate(date: string, time: string): string {
 /* ========================================= */
 /* COMPONENTE                                */
 /* ========================================= */
-
 export default function AgendaEventForm({
   selectedDate,
   event,
+  contact,
   onClose,
   onSaved,
 }: Props) {
@@ -250,7 +306,7 @@ export default function AgendaEventForm({
   /* ======================================= */
 
   const [form, setForm] = useState<FormData>(() =>
-    getInitialData(selectedDate, event),
+    getInitialData(selectedDate, event, contact),
   );
 
   const [saving, setSaving] = useState(false);
@@ -274,6 +330,55 @@ export default function AgendaEventForm({
   const [initialFormSnapshot] = useState(() => JSON.stringify(form));
 
   const dirty = JSON.stringify(form) !== initialFormSnapshot;
+  /* ========================================= */
+  /* PRECARGAR DIRECCIÓN DESDE CONSULTA        */
+  /* ========================================= */
+
+  useEffect(() => {
+    const propertyId = contact?.propertyId;
+
+    if (event || !propertyId) return;
+
+    const controller = new AbortController();
+
+    async function loadContactProperty(id: string) {
+      try {
+        const property = await getPropertyById(id, controller.signal);
+
+        if (controller.signal.aborted) return;
+
+        setForm((previous) => {
+          if (
+            previous.propertyId !== id ||
+            previous.location.trim() ||
+            previous.type !== "property_visit"
+          ) {
+            return previous;
+          }
+
+          return {
+            ...previous,
+
+            propertyTitle: property.title,
+
+            location: [property.address, property.city, property.province]
+              .filter(Boolean)
+              .join(", "),
+          };
+        });
+      } catch {
+        if (controller.signal.aborted) return;
+
+        toast.error("No se pudo obtener la dirección de la propiedad");
+      }
+    }
+
+    void loadContactProperty(propertyId);
+
+    return () => {
+      controller.abort();
+    };
+  }, [contact?.propertyId, event]);
 
   /* ======================================= */
   /* ACTUALIZAR CAMPOS                       */
@@ -504,9 +609,12 @@ export default function AgendaEventForm({
         status: form.status,
         priority: form.priority,
 
-        source: event?.source === "contact" ? "contact" : "manual",
+        source:
+          event?.source === "contact" || (!event && contact)
+            ? "contact"
+            : "manual",
 
-        contactId: event?.contactId ?? null,
+        contactId: event ? event.contactId : (contact?._id ?? null),
 
         startDate,
         endDate,
@@ -582,7 +690,7 @@ export default function AgendaEventForm({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-slate-950/50 p-2 backdrop-blur-sm sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           handleClose();
@@ -640,6 +748,29 @@ export default function AgendaEventForm({
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+            {(contact || event?.source === "contact") && (
+              <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                  <UserRound size={20} />
+                </div>
+
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-blue-900">
+                    Consulta vinculada
+                  </h3>
+
+                  <p className="mt-1 text-xs text-blue-700">
+                    Este compromiso está relacionado con una consulta de{" "}
+                    <strong>{contact?.name || event?.clientName}</strong>.
+                  </p>
+
+                  <p className="mt-1 text-xs text-blue-600">
+                    Los datos del cliente pueden modificarse para este
+                    compromiso.
+                  </p>
+                </div>
+              </div>
+            )}
             {/* INFORMACIÓN GENERAL */}
 
             <section className={sectionClass}>

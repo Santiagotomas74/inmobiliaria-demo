@@ -25,7 +25,11 @@ import {
 } from "lucide-react";
 
 import { toast } from "sonner";
+import AgendaEventForm from "@/components/admin/agenda/AgendaEventForm";
 
+import { getTodayDateKey } from "@/components/admin/agenda/agendaUtils";
+
+import type { AgendaEvent } from "@/types/agenda";
 import {
   getContacts,
   markContactAsRead,
@@ -113,6 +117,11 @@ export default function ContactsView() {
   const [showCreate, setShowCreate] = useState(false);
 
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [schedulingContact, setSchedulingContact] = useState<Contact | null>(
+    null,
+  );
+
+  const [scheduleDate, setScheduleDate] = useState("");
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -275,6 +284,43 @@ export default function ContactsView() {
     } finally {
       setDeletingId(null);
     }
+  }
+
+  /* ========================================= */
+  /* AGENDAR COMPROMISO DESDE CONSULTA         */
+  /* ========================================= */
+
+  function handleScheduleContact(contact: Contact) {
+    setScheduleDate(getTodayDateKey());
+
+    setSchedulingContact(contact);
+  }
+
+  /* ========================================= */
+  /* CERRAR FORMULARIO DE AGENDA               */
+  /* ========================================= */
+
+  function handleCloseSchedule() {
+    setSchedulingContact(null);
+
+    setScheduleDate("");
+  }
+
+  /* ========================================= */
+  /* COMPROMISO REGISTRADO                     */
+  /* ========================================= */
+
+  function handleScheduleSaved(event: AgendaEvent) {
+    setSchedulingContact(null);
+
+    setScheduleDate("");
+
+    refreshContacts();
+
+    // El compromiso ya fue guardado por AgendaEventForm.
+    // No es necesario realizar otra petición POST.
+
+    console.info("Compromiso vinculado a consulta:", event._id);
   }
 
   /* ========================================= */
@@ -908,6 +954,7 @@ export default function ContactsView() {
       </section>
 
       {/* MODAL DE CREACIÓN */}
+      {/* MODAL DE CREACIÓN */}
 
       {showCreate && (
         <ContactForm
@@ -924,7 +971,7 @@ export default function ContactsView() {
 
       {/* PANEL DE DETALLE */}
 
-      {selectedContact && (
+      {selectedContact && !schedulingContact && (
         <ContactDetail
           key={selectedContact._id}
           contact={selectedContact}
@@ -939,6 +986,19 @@ export default function ContactsView() {
 
             refreshContacts();
           }}
+          onSchedule={handleScheduleContact}
+        />
+      )}
+
+      {/* AGENDAR COMPROMISO DESDE CONSULTA */}
+
+      {schedulingContact && scheduleDate && (
+        <AgendaEventForm
+          key={`contact-${schedulingContact._id}`}
+          selectedDate={scheduleDate}
+          contact={schedulingContact}
+          onClose={handleCloseSchedule}
+          onSaved={handleScheduleSaved}
         />
       )}
     </div>

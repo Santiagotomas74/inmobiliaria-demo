@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { connectDB } from "@/lib/mongodb";
-
+import { createNotification } from "@/lib/notifications/createNotification";
 import Valuation from "@/models/Valuation";
 
 import { publicValuationSchema } from "@/validations/publicValuation";
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
     /* CREAR TASACIÓN                        */
     /* ===================================== */
 
-    await Valuation.create({
+    const valuation = await Valuation.create({
       // Datos de contacto
       name: data.name,
 
@@ -132,7 +132,33 @@ export async function POST(request: NextRequest) {
 
       completedAt: null,
     });
+    /* ========================================= */
+    /* GENERAR NOTIFICACIÓN                      */
+    /* ========================================= */
 
+    const valuationId = valuation._id.toString();
+
+    const location = [data.address, data.city, data.province]
+      .filter(Boolean)
+      .join(", ");
+
+    await createNotification({
+      type: "new_valuation",
+
+      module: "valuations",
+
+      title: "Nueva solicitud de tasación",
+
+      message: `${data.name} solicitó una tasación de un inmueble ubicado en ${location}.`,
+
+      entityId: valuationId,
+
+      href: "/admin/tasaciones",
+
+      priority: "normal",
+
+      deduplicationKey: `valuation:${valuationId}`,
+    });
     /* ===================================== */
     /* RESPUESTA EXITOSA                     */
     /* ===================================== */

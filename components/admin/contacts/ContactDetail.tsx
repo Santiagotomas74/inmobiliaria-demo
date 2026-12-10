@@ -14,6 +14,7 @@ import {
   CalendarDays,
   Save,
   LoaderCircle,
+  CalendarPlus,
   Trash2,
   AlertCircle,
   ExternalLink,
@@ -42,9 +43,14 @@ import {
 
 type Props = {
   contact: Contact;
+
   onClose: () => void;
+
   onUpdated: (contact: Contact) => void;
+
   onDeleted: () => void;
+
+  onSchedule: (contact: Contact) => void;
 };
 
 export default function ContactDetail({
@@ -52,6 +58,7 @@ export default function ContactDetail({
   onClose,
   onUpdated,
   onDeleted,
+  onSchedule,
 }: Props) {
   const [name, setName] = useState(contact.name);
 
@@ -162,6 +169,32 @@ export default function ContactDetail({
       setDeleting(false);
     }
   }
+  /* ========================================= */
+  /* AGENDAR VISITA                            */
+  /* ========================================= */
+
+  function handleSchedule() {
+    if (busy) return;
+
+    const hasUnsavedChanges =
+      name.trim() !== contact.name ||
+      email.trim() !== contact.email ||
+      phone.trim() !== contact.phone ||
+      status !== contact.status ||
+      priority !== contact.priority ||
+      internalNotes.trim() !== contact.internalNotes ||
+      followUpAt !== toLocalDateTime(contact.followUpAt);
+
+    if (hasUnsavedChanges) {
+      toast.warning(
+        "Guardá los cambios de la consulta antes de agendar una visita.",
+      );
+
+      return;
+    }
+
+    onSchedule(contact);
+  }
 
   /* ========================================= */
   /* RENDERIZADO                               */
@@ -262,6 +295,22 @@ export default function ContactDetail({
               {/* CONTACTO DIRECTO */}
 
               <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleSchedule}
+                  className="
+    flex items-center gap-2 rounded-lg
+    bg-blue-600 px-3 py-2.5 text-xs
+    font-semibold text-white
+    transition-colors hover:bg-blue-700
+    disabled:opacity-50
+  "
+                >
+                  <CalendarPlus size={16} />
+
+                  {contact.propertyId ? "Agendar visita" : "Agendar reunión"}
+                </button>
                 {whatsappUrl && (
                   <a
                     href={whatsappUrl}

@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/mongodb";
 import Contact from "@/models/Contact";
 
 import Property from "@/models/Property";
+import { createNotification } from "@/lib/notifications/createNotification";
 
 import { publicContactSchema } from "@/validations/publicContact";
 
@@ -225,7 +226,7 @@ export async function POST(request: NextRequest) {
     /* GUARDAR CONSULTA                      */
     /* ===================================== */
 
-    await Contact.create({
+    const contact = await Contact.create({
       name: data.name,
 
       email: data.email,
@@ -254,7 +255,35 @@ export async function POST(request: NextRequest) {
 
       followUpAt: null,
     });
+    /* ========================================= */
+    /* GENERAR NOTIFICACIÓN                      */
+    /* ========================================= */
 
+    const contactId = contact._id.toString();
+
+    const notificationMessage = propertyTitle
+      ? `${data.name} realizó una consulta por "${propertyTitle}".`
+      : `${data.name} envió una nueva consulta general.`;
+
+    await createNotification({
+      type: "new_contact",
+
+      module: "contacts",
+
+      title: propertyTitle
+        ? "Nueva consulta por propiedad"
+        : "Nueva consulta recibida",
+
+      message: notificationMessage,
+
+      entityId: contactId,
+
+      href: "/admin/consultas",
+
+      priority: "normal",
+
+      deduplicationKey: `contact:${contactId}`,
+    });
     /* ===================================== */
     /* RESPUESTA                             */
     /* ===================================== */
