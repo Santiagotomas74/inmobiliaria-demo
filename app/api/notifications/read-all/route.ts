@@ -15,6 +15,8 @@ export async function PATCH() {
     const result = await Notification.updateMany(
       {
         isRead: false,
+
+        deletedAt: null,
       },
       {
         $set: {
@@ -28,9 +30,9 @@ export async function PATCH() {
     return NextResponse.json({
       success: true,
 
-      modifiedCount: result.modifiedCount,
-
       message: "Todas las notificaciones fueron marcadas como leídas",
+
+      modifiedCount: result.modifiedCount,
     });
   } catch (error) {
     console.error(

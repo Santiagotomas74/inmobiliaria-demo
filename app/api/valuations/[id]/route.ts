@@ -11,6 +11,12 @@ import {
   updateValuationSchema,
 } from "@/validations/valuation";
 
+import { serializeValuationAgendaEvent } from "@/lib/agenda/serializeAgendaEvent";
+
+import { invalidateAgendaNotifications } from "@/lib/notifications/invalidateAgendaNotifications";
+
+import { hasAgendaScheduleChanged } from "@/lib/notifications/hasAgendaScheduleChanged";
+
 type Context = {
   params: Promise<{
     id: string;
@@ -21,7 +27,11 @@ type Context = {
 /* OBTENER TASACIÓN POR ID                   */
 /* ========================================= */
 
-export async function GET(_request: NextRequest, { params }: Context) {
+export async function GET(
+  _request: NextRequest,
+
+  { params }: Context,
+) {
   try {
     const { id } = await params;
 
@@ -29,6 +39,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Identificador no válido",
         },
         { status: 400 },
@@ -43,6 +54,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Tasación no encontrada",
         },
         { status: 404 },
@@ -51,6 +63,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
 
     return NextResponse.json({
       success: true,
+
       data: valuation,
     });
   } catch (error) {
@@ -59,6 +72,7 @@ export async function GET(_request: NextRequest, { params }: Context) {
     return NextResponse.json(
       {
         success: false,
+
         message: "No se pudo obtener la tasación",
       },
       { status: 500 },
@@ -70,7 +84,11 @@ export async function GET(_request: NextRequest, { params }: Context) {
 /* ACTUALIZAR TASACIÓN                       */
 /* ========================================= */
 
-export async function PATCH(request: NextRequest, { params }: Context) {
+export async function PATCH(
+  request: NextRequest,
+
+  { params }: Context,
+) {
   try {
     const { id } = await params;
 
@@ -78,6 +96,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Identificador no válido",
         },
         { status: 400 },
@@ -103,25 +122,41 @@ export async function PATCH(request: NextRequest, { params }: Context) {
 
     await connectDB();
 
+    /* ===================================== */
+    /* OBTENER TASACIÓN EXISTENTE            */
+    /* ===================================== */
+
     const existingValuation = await Valuation.findById(id).lean();
 
     if (!existingValuation) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Tasación no encontrada",
         },
         { status: 404 },
       );
     }
 
+    /* ===================================== */
+    /* EVENTO ANTERIOR DE AGENDA             */
+    /* ===================================== */
+
+    const previousAgendaEvent =
+      serializeValuationAgendaEvent(existingValuation);
+
     const updateData = validation.data;
 
-    /* ESTADO RESULTANTE */
+    /* ===================================== */
+    /* ESTADO RESULTANTE                     */
+    /* ===================================== */
 
     const resultingStatus = updateData.status ?? existingValuation.status;
 
-    /* FECHA DE FINALIZACIÓN */
+    /* ===================================== */
+    /* FECHA DE FINALIZACIÓN                 */
+    /* ===================================== */
 
     if (resultingStatus === "completada") {
       updateData.completedAt =
@@ -133,10 +168,13 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       updateData.completedAt = null;
     }
 
-    /* VALIDAR DOCUMENTO RESULTANTE */
+    /* ===================================== */
+    /* VALIDAR DOCUMENTO RESULTANTE          */
+    /* ===================================== */
 
     const mergedData = {
       ...existingValuation,
+
       ...updateData,
     };
 
@@ -155,7 +193,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       );
     }
 
-    /* ACTUALIZAR DOCUMENTO */
+    /* ===================================== */
+    /* ACTUALIZAR DOCUMENTO                  */
+    /* ===================================== */
 
     const valuation = await Valuation.findByIdAndUpdate(
       id,
@@ -164,6 +204,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       },
       {
         new: true,
+
         runValidators: true,
       },
     ).lean();
@@ -172,15 +213,44 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Tasación no encontrada",
         },
         { status: 404 },
       );
     }
 
+    /* ===================================== */
+    /* EVENTO ACTUALIZADO DE AGENDA          */
+    /* ===================================== */
+
+    const currentAgendaEvent = serializeValuationAgendaEvent(valuation);
+
+    /* ===================================== */
+    /* INVALIDAR NOTIFICACIONES DE AGENDA    */
+    /* ===================================== */
+
+    if (
+      hasAgendaScheduleChanged(
+        previousAgendaEvent,
+
+        currentAgendaEvent,
+      )
+    ) {
+      await invalidateAgendaNotifications(
+        `valuation-${valuation._id.toString()}`,
+      );
+    }
+
+    /* ===================================== */
+    /* RESPUESTA                             */
+    /* ===================================== */
+
     return NextResponse.json({
       success: true,
+
       message: "Tasación actualizada correctamente",
+
       data: valuation,
     });
   } catch (error) {
@@ -189,6 +259,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     return NextResponse.json(
       {
         success: false,
+
         message: "No se pudo actualizar la tasación",
       },
       { status: 500 },
@@ -200,7 +271,11 @@ export async function PATCH(request: NextRequest, { params }: Context) {
 /* ELIMINAR TASACIÓN                         */
 /* ========================================= */
 
-export async function DELETE(_request: NextRequest, { params }: Context) {
+export async function DELETE(
+  _request: NextRequest,
+
+  { params }: Context,
+) {
   try {
     const { id } = await params;
 
@@ -208,6 +283,7 @@ export async function DELETE(_request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Identificador no válido",
         },
         { status: 400 },
@@ -222,14 +298,28 @@ export async function DELETE(_request: NextRequest, { params }: Context) {
       return NextResponse.json(
         {
           success: false,
+
           message: "Tasación no encontrada",
         },
         { status: 404 },
       );
     }
 
+    /* ===================================== */
+    /* INVALIDAR NOTIFICACIONES DE AGENDA    */
+    /* ===================================== */
+
+    await invalidateAgendaNotifications(
+      `valuation-${valuation._id.toString()}`,
+    );
+
+    /* ===================================== */
+    /* RESPUESTA                             */
+    /* ===================================== */
+
     return NextResponse.json({
       success: true,
+
       message: "Tasación eliminada correctamente",
     });
   } catch (error) {
@@ -238,6 +328,7 @@ export async function DELETE(_request: NextRequest, { params }: Context) {
     return NextResponse.json(
       {
         success: false,
+
         message: "No se pudo eliminar la tasación",
       },
       { status: 500 },

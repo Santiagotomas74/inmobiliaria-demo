@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Bell } from "lucide-react";
 
 import {
   LayoutDashboard,
@@ -107,6 +108,11 @@ const menu: {
         label: "Configuración",
         href: "/admin/configuracion",
         icon: Settings,
+      },
+      {
+        label: "Notificaciones",
+        href: "/admin/notificaciones",
+        icon: Bell,
       },
     ],
   },
@@ -286,29 +292,7 @@ export default function AdminSidebar({
           ))}
         </nav>
 
-        {/* PÁGINA PÚBLICA */}
-
-        <div className="shrink-0 border-t border-white/10 p-3">
-          <Link
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Ver sitio web"
-            aria-label="Ver sitio web"
-            className={`
-              flex items-center gap-3 rounded-lg
-              px-3 py-3 text-sm text-slate-400
-              transition-colors hover:bg-white/5 hover:text-white
-              ${collapsed ? "lg:justify-center lg:px-0" : ""}
-            `}
-          >
-            <ExternalLink size={18} className="shrink-0" />
-
-            <span className={collapsed ? "lg:hidden" : ""}>Ver sitio web</span>
-          </Link>
-        </div>
-
-        {/* ADMINISTRADOR */}
+        {/* ADMINISTRADOR 
 
         <div className="shrink-0 border-t border-white/10 p-3">
           <div
@@ -331,7 +315,7 @@ export default function AdminSidebar({
               </p>
             </div>
           </div>
-        </div>
+        </div>*/}
 
         {/* CONTRAER SIDEBAR */}
 

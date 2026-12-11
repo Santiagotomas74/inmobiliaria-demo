@@ -1,7 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 
 import { connectDB } from "@/lib/mongodb";
+
 import { createNotification } from "@/lib/notifications/createNotification";
+
+import { sendPublicRequestPush } from "@/lib/push/sendPublicRequestPush";
+
 import Valuation from "@/models/Valuation";
 
 import { publicValuationSchema } from "@/validations/publicValuation";
@@ -73,7 +77,8 @@ export async function POST(request: NextRequest) {
     /* ===================================== */
 
     const valuation = await Valuation.create({
-      // Datos de contacto
+      /* DATOS DE CONTACTO */
+
       name: data.name,
 
       email: data.email,
@@ -82,7 +87,8 @@ export async function POST(request: NextRequest) {
 
       source: "web",
 
-      // Información del inmueble
+      /* INFORMACIÓN DEL INMUEBLE */
+
       propertyType: data.propertyType,
 
       operation: data.operation,
@@ -95,7 +101,8 @@ export async function POST(request: NextRequest) {
 
       neighborhood: data.neighborhood,
 
-      // Características
+      /* CARACTERÍSTICAS */
+
       surfaceTotal: data.surfaceTotal,
 
       surfaceCovered: data.surfaceCovered,
@@ -114,7 +121,8 @@ export async function POST(request: NextRequest) {
 
       description: data.description,
 
-      // Gestión administrativa
+      /* GESTIÓN ADMINISTRATIVA */
+
       status: "pendiente",
 
       internalNotes: "",
@@ -123,7 +131,8 @@ export async function POST(request: NextRequest) {
 
       visitDate: null,
 
-      // Resultado de la tasación
+      /* RESULTADO DE LA TASACIÓN */
+
       estimatedValue: null,
 
       estimatedCurrency: "USD",
@@ -132,33 +141,54 @@ export async function POST(request: NextRequest) {
 
       completedAt: null,
     });
-    /* ========================================= */
-    /* GENERAR NOTIFICACIÓN                      */
-    /* ========================================= */
+
+    /* ===================================== */
+    /* IDENTIFICADOR DE TASACIÓN             */
+    /* ===================================== */
 
     const valuationId = valuation._id.toString();
+
+    /* ===================================== */
+    /* NOTIFICACIÓN INTERNA                  */
+    /* ===================================== */
 
     const location = [data.address, data.city, data.province]
       .filter(Boolean)
       .join(", ");
 
-    await createNotification({
-      type: "new_valuation",
+    try {
+      await createNotification({
+        type: "new_valuation",
 
-      module: "valuations",
+        module: "valuations",
 
-      title: "Nueva solicitud de tasación",
+        title: "Nueva solicitud de tasación",
 
-      message: `${data.name} solicitó una tasación de un inmueble ubicado en ${location}.`,
+        message: `${data.name} solicitó una tasación de un inmueble ubicado en ${location}.`,
 
-      entityId: valuationId,
+        entityId: valuationId,
 
-      href: "/admin/tasaciones",
+        href: `/admin/tasaciones?id=${valuationId}`,
 
-      priority: "normal",
+        priority: "normal",
 
-      deduplicationKey: `valuation:${valuationId}`,
+        deduplicationKey: `valuation:${valuationId}`,
+      });
+    } catch {
+      console.error("[VALUATION] No se pudo generar la notificación interna.");
+    }
+
+    /* ===================================== */
+    /* NOTIFICACIÓN WEB PUSH                 */
+    /* ===================================== */
+
+    after(async () => {
+      await sendPublicRequestPush({
+        type: "valuation",
+        entityId: valuationId,
+      });
     });
+
     /* ===================================== */
     /* RESPUESTA EXITOSA                     */
     /* ===================================== */

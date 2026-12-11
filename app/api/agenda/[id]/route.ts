@@ -4,6 +4,9 @@ import mongoose from "mongoose";
 
 import { connectDB } from "@/lib/mongodb";
 
+import { invalidateAgendaNotifications } from "@/lib/notifications/invalidateAgendaNotifications";
+
+import { hasAgendaScheduleChanged } from "@/lib/notifications/hasAgendaScheduleChanged";
 import AgendaEventModel from "@/models/AgendaEvent";
 import Valuation from "@/models/Valuation";
 
@@ -299,6 +302,20 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     }
 
     /* ===================================== */
+    /* SERIALIZAR EVENTO ACTUALIZADO          */
+    /* ===================================== */
+
+    const updatedEvent = serializeAgendaEvent(updated);
+
+    /* ===================================== */
+    /* INVALIDAR RECORDATORIOS ANTERIORES    */
+    /* ===================================== */
+
+    if (hasAgendaScheduleChanged(current, updatedEvent)) {
+      await invalidateAgendaNotifications(updatedEvent._id);
+    }
+
+    /* ===================================== */
     /* RESPUESTA                             */
     /* ===================================== */
 
@@ -307,7 +324,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
       message: "Compromiso actualizado correctamente",
 
-      data: serializeAgendaEvent(updated),
+      data: updatedEvent,
     });
   } catch (error) {
     if (error instanceof AgendaRelationError) {
@@ -324,7 +341,11 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 /* ELIMINAR EVENTO                           */
 /* ========================================= */
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext) {
+export async function DELETE(
+  _request: NextRequest,
+
+  { params }: RouteContext,
+) {
   try {
     const { id } = await params;
 
@@ -346,6 +367,16 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
     if (!deleted) {
       return errorResponse("El compromiso no existe", 404);
     }
+
+    /* ===================================== */
+    /* INVALIDAR NOTIFICACIONES              */
+    /* ===================================== */
+
+    await invalidateAgendaNotifications(deleted._id.toString());
+
+    /* ===================================== */
+    /* RESPUESTA                             */
+    /* ===================================== */
 
     return NextResponse.json<AgendaEventResponse>({
       success: true,

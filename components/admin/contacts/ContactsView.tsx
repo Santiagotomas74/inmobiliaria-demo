@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   MessageSquare,
@@ -32,6 +34,7 @@ import { getTodayDateKey } from "@/components/admin/agenda/agendaUtils";
 import type { AgendaEvent } from "@/types/agenda";
 import {
   getContacts,
+  getContactById,
   markContactAsRead,
   deleteContact,
 } from "@/services/contactService";
@@ -96,6 +99,12 @@ const INITIAL_FILTERS: ContactFilters = {
 /* ========================================= */
 
 export default function ContactsView() {
+  const router = useRouter();
+
+  const searchParams = useSearchParams();
+
+  const contactIdFromUrl = searchParams.get("id");
+
   const [contacts, setContacts] = useState<Contact[]>([]);
 
   const [stats, setStats] = useState<ContactStats>(INITIAL_STATS);
@@ -223,36 +232,94 @@ export default function ContactsView() {
     setFilters(INITIAL_FILTERS);
   }
 
-  function refreshContacts() {
+  const refreshContacts = useCallback(() => {
     setRefreshKey((previous) => previous + 1);
-  }
-
+  }, []);
   /* ========================================= */
   /* ABRIR DETALLE                            */
   /* ========================================= */
 
-  function openContact(contact: Contact) {
-    setSelectedContact(contact);
+  const openContact = useCallback(
+    (contact: Contact) => {
+      setSelectedContact(contact);
 
-    if (!contact.isRead) {
-      void markContactAsRead(contact._id)
-        .then((updatedContact) => {
-          setSelectedContact((previous) =>
-            previous?._id === updatedContact._id
-              ? {
-                  ...previous,
-                  isRead: true,
-                }
-              : previous,
-          );
+      if (!contact.isRead) {
+        void markContactAsRead(contact._id)
+          .then((updatedContact) => {
+            setSelectedContact((previous) =>
+              previous?._id === updatedContact._id
+                ? {
+                    ...previous,
 
-          refreshContacts();
-        })
-        .catch(() => {
-          toast.error("No se pudo marcar la consulta como leída");
-        });
+                    isRead: true,
+                  }
+                : previous,
+            );
+
+            refreshContacts();
+          })
+          .catch(() => {
+            toast.error("No se pudo marcar la consulta como leída");
+          });
+      }
+    },
+    [refreshContacts],
+  );
+
+  /* ========================================= */
+  /* ABRIR CONSULTA DESDE NOTIFICACIÓN         */
+  /* ========================================= */
+
+  useEffect(() => {
+    if (!contactIdFromUrl) {
+      return;
     }
-  }
+
+    const controller = new AbortController();
+
+    async function loadContactFromNotification() {
+      try {
+        const contact = await getContactById(
+          contactIdFromUrl!,
+          controller.signal,
+        );
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setShowCreate(false);
+
+        setSchedulingContact(null);
+
+        setScheduleDate("");
+
+        openContact(contact);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo abrir la consulta",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          router.replace("/admin/consultas", {
+            scroll: false,
+          });
+        }
+      }
+    }
+
+    void loadContactFromNotification();
+
+    return () => {
+      controller.abort();
+    };
+  }, [contactIdFromUrl, openContact, router]);
 
   /* ========================================= */
   /* ELIMINAR CONSULTA                         */

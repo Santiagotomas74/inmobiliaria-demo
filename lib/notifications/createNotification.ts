@@ -31,6 +31,8 @@ export async function createNotification(
 
     const data = validation.data;
 
+    const now = new Date();
+
     await Notification.updateOne(
       {
         deduplicationKey: data.deduplicationKey,
@@ -43,9 +45,11 @@ export async function createNotification(
 
           readAt: null,
 
-          createdAt: new Date(),
+          deletedAt: null,
 
-          updatedAt: new Date(),
+          createdAt: now,
+
+          updatedAt: now,
         },
       },
       {
@@ -59,10 +63,6 @@ export async function createNotification(
 
     return true;
   } catch (error) {
-    /* ===================================== */
-    /* NOTIFICACIÓN DUPLICADA                 */
-    /* ===================================== */
-
     if (
       typeof error === "object" &&
       error !== null &&

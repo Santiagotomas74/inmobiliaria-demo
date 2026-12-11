@@ -58,6 +58,8 @@ export interface NotificationData {
 export interface NotificationDocument extends Omit<NotificationData, "readAt"> {
   readAt: Date | null;
 
+  deletedAt: Date | null;
+
   createdAt: Date;
 
   updatedAt: Date;

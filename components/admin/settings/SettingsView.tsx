@@ -9,6 +9,7 @@ import {
   Phone,
   Globe,
   LayoutTemplate,
+  BellRing,
   MapPin,
   BookOpen,
   Save,
@@ -41,15 +42,14 @@ import WebsiteSettings from "./WebsiteSettings";
 import LocationSettings from "./LocationSettings";
 
 import InstitutionalSettings from "./institutional/InstitutionalSettings";
+import PushNotificationSettings from "./PushNotificationSettings";
 
 import { getSettingsImages, extractSettingsData } from "./settingsUtils";
 
 /* ========================================= */
 /* TIPOS                                     */
 /* ========================================= */
-
-type SettingsTab = SettingsSection | "institutional";
-
+type SettingsTab = SettingsSection | "institutional" | "notifications";
 /* ========================================= */
 /* PESTAÑAS                                  */
 /* ========================================= */
@@ -102,6 +102,12 @@ const TABS: {
     description: "Historia, valores y servicios",
     icon: BookOpen,
   },
+  {
+    id: "notifications",
+    label: "Notificaciones",
+    description: "Alertas Push del dispositivo",
+    icon: BellRing,
+  },
 ];
 
 /* ========================================= */
@@ -146,6 +152,11 @@ export default function SettingsView() {
   const [institutionalDirty, setInstitutionalDirty] = useState(false);
 
   const [institutionalBusy, setInstitutionalBusy] = useState(false);
+  /* ========================================= */
+  /* ESTADOS DE NOTIFICACIONES                 */
+  /* ========================================= */
+
+  const [pushBusy, setPushBusy] = useState(false);
 
   /* ========================================= */
   /* REFERENCIAS                               */
@@ -154,7 +165,6 @@ export default function SettingsView() {
   const busyRef = useRef(false);
 
   const uploadingRef = useRef(false);
-
   /* ========================================= */
   /* ESTADOS DERIVADOS                         */
   /* ========================================= */
@@ -165,14 +175,17 @@ export default function SettingsView() {
 
   const isInstitutional = activeTab === "institutional";
 
-  const globalBusy = busy || institutionalBusy;
+  const isNotifications = activeTab === "notifications";
+
+  const isGeneralSettings = !isInstitutional && !isNotifications;
+
+  const globalBusy = busy || institutionalBusy || pushBusy;
 
   const globalDirty = dirty || institutionalDirty;
 
   const protectedIds = getSettingsImages(originalData).map(
     (image) => image.publicId,
   );
-
   /* ========================================= */
   /* CARGAR CONFIGURACIÓN                      */
   /* ========================================= */
@@ -328,7 +341,7 @@ export default function SettingsView() {
       busyRef.current ||
       uploadingRef.current ||
       !dirty ||
-      isInstitutional
+      !isGeneralSettings
     ) {
       return;
     }
@@ -342,7 +355,12 @@ export default function SettingsView() {
 
       if (
         typeof section === "string" &&
-        TABS.some((tab) => tab.id === section && tab.id !== "institutional")
+        TABS.some(
+          (tab) =>
+            tab.id === section &&
+            tab.id !== "institutional" &&
+            tab.id !== "notifications",
+        )
       ) {
         setActiveTab(section as SettingsSection);
       }
@@ -408,7 +426,7 @@ export default function SettingsView() {
       busyRef.current ||
       uploadingRef.current ||
       !dirty ||
-      isInstitutional
+      !isGeneralSettings
     ) {
       return;
     }
@@ -524,6 +542,11 @@ export default function SettingsView() {
       case "institutional":
         return null;
 
+      /* NOTIFICACIONES PUSH */
+
+      case "notifications":
+        return null;
+
       default:
         return null;
     }
@@ -626,15 +649,19 @@ export default function SettingsView() {
 
         <div>
           <p className="text-xs font-semibold text-blue-800">
-            {isInstitutional
-              ? "Personalización del contenido institucional"
-              : "Personalización de la inmobiliaria"}
+            {isNotifications
+              ? "Notificaciones Push del dispositivo"
+              : isInstitutional
+                ? "Personalización del contenido institucional"
+                : "Personalización de la inmobiliaria"}
           </p>
 
           <p className="mt-1 text-xs leading-relaxed text-blue-700">
-            {isInstitutional
-              ? "Administrá la presentación, historia, misión, visión, valores y servicios de tu inmobiliaria. Los cambios institucionales se guardan de manera independiente."
-              : "Podés modificar diferentes secciones y guardar todos los cambios de configuración general juntos. Los valores guardados serán utilizados por el sitio público en las secciones integradas."}
+            {isNotifications
+              ? "Activá las notificaciones en este dispositivo para recibir avisos de nuevas consultas y tasaciones, incluso cuando no tengas abierta la página. Los cambios se aplican automáticamente."
+              : isInstitutional
+                ? "Administrá la presentación, historia, misión, visión, valores y servicios de tu inmobiliaria. Los cambios institucionales se guardan de manera independiente."
+                : "Podés modificar diferentes secciones y guardar todos los cambios de configuración general juntos. Los valores guardados serán utilizados por el sitio público en las secciones integradas."}
           </p>
         </div>
       </div>
@@ -643,7 +670,7 @@ export default function SettingsView() {
       {/* AVISO DE CAMBIOS EN OTRA SECCIÓN       */}
       {/* ===================================== */}
 
-      {isInstitutional && dirty && (
+      {!isGeneralSettings && dirty && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <div className="flex items-start gap-2">
             <AlertCircle size={17} className="mt-0.5 shrink-0 text-amber-600" />
@@ -782,12 +809,18 @@ export default function SettingsView() {
               />
             </div>
           )}
+          {/* ================================= */}
+          {/* NOTIFICACIONES PUSH               */}
+          {/* ================================= */}
 
+          {isNotifications && (
+            <PushNotificationSettings onBusyChange={setPushBusy} />
+          )}
           {/* ================================= */}
           {/* CONFIGURACIÓN GENERAL             */}
           {/* ================================= */}
 
-          {!isInstitutional && (
+          {isGeneralSettings && (
             <>
               {renderSection()}
 

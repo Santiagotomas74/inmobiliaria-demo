@@ -6,6 +6,8 @@ import Notification from "@/models/Notification";
 
 import { notificationFiltersSchema } from "@/validations/notification";
 
+import { generateAgendaNotifications } from "@/lib/notifications/generateAgendaNotifications";
+
 /* ========================================= */
 /* OBTENER NOTIFICACIONES                    */
 /* ========================================= */
@@ -41,10 +43,26 @@ export async function GET(request: NextRequest) {
     await connectDB();
 
     /* ===================================== */
+    /* SINCRONIZAR AGENDA                    */
+    /* ===================================== */
+
+    await generateAgendaNotifications();
+
+    /* ===================================== */
+    /* FILTRO DE NOTIFICACIONES VISIBLES     */
+    /* ===================================== */
+
+    const activeQuery = {
+      deletedAt: null,
+    };
+
+    /* ===================================== */
     /* CONSTRUIR FILTROS                     */
     /* ===================================== */
 
     const query = {
+      ...activeQuery,
+
       ...(isRead !== undefined ? { isRead } : {}),
 
       ...(type ? { type } : {}),
@@ -69,8 +87,10 @@ export async function GET(request: NextRequest) {
       system,
     ] = await Promise.all([
       Notification.find(query)
+        .select("-deletedAt")
         .sort({
           createdAt: -1,
+
           _id: -1,
         })
         .skip(skip)
@@ -80,25 +100,35 @@ export async function GET(request: NextRequest) {
 
       Notification.countDocuments(query),
 
-      Notification.countDocuments(),
+      Notification.countDocuments(activeQuery),
 
       Notification.countDocuments({
+        ...activeQuery,
+
         isRead: false,
       }),
 
       Notification.countDocuments({
+        ...activeQuery,
+
         module: "contacts",
       }),
 
       Notification.countDocuments({
+        ...activeQuery,
+
         module: "valuations",
       }),
 
       Notification.countDocuments({
+        ...activeQuery,
+
         module: "agenda",
       }),
 
       Notification.countDocuments({
+        ...activeQuery,
+
         module: "system",
       }),
     ]);

@@ -18,7 +18,11 @@ type Props = {
 /* ACTUALIZAR NOTIFICACIÓN                   */
 /* ========================================= */
 
-export async function PATCH(request: NextRequest, { params }: Props) {
+export async function PATCH(
+  request: NextRequest,
+
+  { params }: Props,
+) {
   try {
     const { id } = await params;
 
@@ -58,8 +62,12 @@ export async function PATCH(request: NextRequest, { params }: Props) {
 
     const { isRead } = validation.data;
 
-    const notification = await Notification.findByIdAndUpdate(
-      id,
+    const notification = await Notification.findOneAndUpdate(
+      {
+        _id: id,
+
+        deletedAt: null,
+      },
       {
         $set: {
           isRead,
@@ -72,7 +80,9 @@ export async function PATCH(request: NextRequest, { params }: Props) {
 
         runValidators: true,
       },
-    ).lean();
+    )
+      .select("-deletedAt")
+      .lean();
 
     if (!notification) {
       return NextResponse.json(
@@ -119,7 +129,11 @@ export async function PATCH(request: NextRequest, { params }: Props) {
 /* ELIMINAR NOTIFICACIÓN                     */
 /* ========================================= */
 
-export async function DELETE(_request: NextRequest, { params }: Props) {
+export async function DELETE(
+  _request: NextRequest,
+
+  { params }: Props,
+) {
   try {
     const { id } = await params;
 
@@ -138,7 +152,23 @@ export async function DELETE(_request: NextRequest, { params }: Props) {
 
     await connectDB();
 
-    const notification = await Notification.findByIdAndDelete(id);
+    const notification = await Notification.findOneAndUpdate(
+      {
+        _id: id,
+
+        deletedAt: null,
+      },
+      {
+        $set: {
+          deletedAt: new Date(),
+        },
+      },
+      {
+        new: true,
+
+        runValidators: true,
+      },
+    );
 
     if (!notification) {
       return NextResponse.json(

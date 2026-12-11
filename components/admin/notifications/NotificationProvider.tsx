@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { toast } from "sonner";
+import { getNotificationHref } from "@/lib/notifications/getNotificationHref";
 
 import {
   getNotifications,
@@ -123,6 +124,9 @@ export default function NotificationProvider({ children }: Props) {
   const seenIdsRef = useRef<Set<string>>(new Set());
 
   const requestRef = useRef<AbortController | null>(null);
+  const openNotificationRef = useRef<
+    ((notification: Notification) => Promise<void>) | null
+  >(null);
 
   /* ======================================= */
   /* OBTENER NOTIFICACIONES                  */
@@ -211,7 +215,7 @@ export default function NotificationProvider({ children }: Props) {
               label: "Ver",
 
               onClick: () => {
-                router.push(notification.href);
+                void openNotificationRef.current?.(notification);
               },
             },
           });
@@ -238,7 +242,7 @@ export default function NotificationProvider({ children }: Props) {
         setRefreshing(false);
       }
     }
-  }, [router]);
+  }, []);
 
   /* ======================================= */
   /* POLLING AUTOMÁTICO                      */
@@ -390,10 +394,26 @@ export default function NotificationProvider({ children }: Props) {
         if (!success) return;
       }
 
-      router.push(notification.href);
+      const href = getNotificationHref(notification);
+
+      toast.dismiss(notification._id);
+
+      router.push(href);
     },
     [markAsRead, router],
   );
+
+  /* ======================================= */
+  /* REFERENCIA DE NAVEGACIÓN                */
+  /* ======================================= */
+
+  useEffect(() => {
+    openNotificationRef.current = openNotification;
+
+    return () => {
+      openNotificationRef.current = null;
+    };
+  }, [openNotification]);
 
   /* ======================================= */
   /* VALOR DEL CONTEXTO                      */

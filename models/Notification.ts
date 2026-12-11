@@ -67,6 +67,11 @@ const NotificationSchema = new Schema<NotificationDocument>(
       default: null,
     },
 
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+
     deduplicationKey: {
       type: String,
       required: true,
@@ -89,21 +94,25 @@ const NotificationSchema = new Schema<NotificationDocument>(
 /* ========================================= */
 
 NotificationSchema.index({
+  deletedAt: 1,
   createdAt: -1,
   _id: -1,
 });
 
 NotificationSchema.index({
+  deletedAt: 1,
   isRead: 1,
   createdAt: -1,
 });
 
 NotificationSchema.index({
+  deletedAt: 1,
   module: 1,
   createdAt: -1,
 });
 
 NotificationSchema.index({
+  deletedAt: 1,
   type: 1,
   createdAt: -1,
 });

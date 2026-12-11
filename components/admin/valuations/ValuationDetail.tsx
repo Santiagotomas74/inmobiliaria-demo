@@ -51,6 +51,10 @@ import {
   textareaClass,
 } from "./valuationUtils";
 
+/* ========================================= */
+/* TIPOS                                     */
+/* ========================================= */
+
 type Props = {
   valuation: Valuation;
 
@@ -62,6 +66,10 @@ type Props = {
 };
 
 type Tab = "property" | "management" | "valuation";
+
+/* ========================================= */
+/* PESTAÑAS                                  */
+/* ========================================= */
 
 const TABS = [
   {
@@ -80,6 +88,10 @@ const TABS = [
     icon: Calculator,
   },
 ];
+
+/* ========================================= */
+/* COMPONENTE PRINCIPAL                      */
+/* ========================================= */
 
 export default function ValuationDetail({
   valuation,
@@ -124,6 +136,79 @@ export default function ValuationDetail({
   }
 
   /* ========================================= */
+  /* ACTUALIZAR ESTADO                         */
+  /* ========================================= */
+
+  function handleStatusChange(status: ValuationStatus) {
+    handleChange({
+      status,
+
+      ...(status !== "completada"
+        ? {
+            completedAt: null,
+          }
+        : {}),
+    });
+  }
+
+  /* ========================================= */
+  /* PROGRAMAR FECHA DE VISITA                 */
+  /* ========================================= */
+
+  function handleVisitDateChange(value: string) {
+    /* Eliminar fecha de visita */
+
+    if (!value) {
+      handleChange({
+        visitDate: null,
+
+        status:
+          data.status === "visita_programada" ? "contactada" : data.status,
+      });
+
+      return;
+    }
+
+    /* Convertir fecha */
+
+    const visitDate = new Date(value);
+
+    if (!Number.isFinite(visitDate.getTime())) {
+      return;
+    }
+
+    /* Programar automáticamente la visita */
+
+    handleChange({
+      visitDate: visitDate.toISOString(),
+
+      status: "visita_programada",
+
+      completedAt: null,
+    });
+  }
+
+  /* ========================================= */
+  /* MARCAR VISITA PROGRAMADA                  */
+  /* ========================================= */
+
+  function handleScheduleVisit() {
+    if (!data.visitDate) {
+      toast.error("Seleccioná una fecha y horario para la visita");
+
+      return;
+    }
+
+    handleChange({
+      status: "visita_programada",
+
+      completedAt: null,
+    });
+
+    toast.info("Guardá los cambios para programar la visita");
+  }
+
+  /* ========================================= */
   /* CERRAR PANEL                              */
   /* ========================================= */
 
@@ -149,12 +234,18 @@ export default function ValuationDetail({
 
     if (busy) return;
 
+    /* ======================================= */
+    /* VALIDAR DATOS                           */
+    /* ======================================= */
+
     const validation = createValuationSchema.safeParse({
       ...data,
 
       email: data.email.trim(),
 
       isRead: true,
+
+      completedAt: data.status === "completada" ? data.completedAt : null,
     });
 
     if (!validation.success) {
@@ -186,6 +277,10 @@ export default function ValuationDetail({
 
       return;
     }
+
+    /* ======================================= */
+    /* ACTUALIZAR TASACIÓN                     */
+    /* ======================================= */
 
     try {
       setSaving(true);
@@ -259,7 +354,9 @@ export default function ValuationDetail({
         aria-labelledby="valuation-detail-title"
         className="flex h-dvh w-full max-w-2xl flex-col bg-white shadow-2xl"
       >
-        {/* ENCABEZADO */}
+        {/* ========================================= */}
+        {/* ENCABEZADO                                */}
+        {/* ========================================= */}
 
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-3">
@@ -292,7 +389,9 @@ export default function ValuationDetail({
           </button>
         </header>
 
-        {/* RESUMEN DEL PROPIETARIO */}
+        {/* ========================================= */}
+        {/* RESUMEN DEL PROPIETARIO                   */}
+        {/* ========================================= */}
 
         <div className="border-b border-slate-200 bg-slate-50 p-4 sm:p-5">
           <div className="flex items-start gap-3">
@@ -307,9 +406,13 @@ export default function ValuationDetail({
 
               <p className="mt-1 text-xs text-slate-500">
                 {PROPERTY_TYPE_LABELS[data.propertyType]}
+
                 {" · "}
+
                 {data.city}
+
                 {" · "}
+
                 {VALUATION_OPERATION_LABELS[data.operation]}
               </p>
 
@@ -322,6 +425,8 @@ export default function ValuationDetail({
               </span>
             </div>
           </div>
+
+          {/* INFORMACIÓN DEL INMUEBLE */}
 
           <div className="mt-3 space-y-2 text-xs text-slate-600">
             <div className="flex items-center gap-2">
@@ -375,7 +480,9 @@ export default function ValuationDetail({
           </div>
         </div>
 
-        {/* PESTAÑAS */}
+        {/* ========================================= */}
+        {/* PESTAÑAS                                  */}
+        {/* ========================================= */}
 
         <nav className="grid shrink-0 grid-cols-3 border-b border-slate-200">
           {TABS.map((tab) => {
@@ -402,7 +509,9 @@ export default function ValuationDetail({
           })}
         </nav>
 
-        {/* FORMULARIO */}
+        {/* ========================================= */}
+        {/* FORMULARIO                                */}
+        {/* ========================================= */}
 
         <form
           noValidate
@@ -425,6 +534,8 @@ export default function ValuationDetail({
 
               {activeTab === "management" && (
                 <>
+                  {/* ESTADO DE LA SOLICITUD */}
+
                   <section>
                     <h3 className="mb-4 text-sm font-semibold text-slate-800">
                       Estado de la solicitud
@@ -436,9 +547,9 @@ export default function ValuationDetail({
                       <select
                         value={data.status}
                         onChange={(event) =>
-                          handleChange({
-                            status: event.target.value as ValuationStatus,
-                          })
+                          handleStatusChange(
+                            event.target.value as ValuationStatus,
+                          )
                         }
                         className={inputClass}
                       >
@@ -453,13 +564,17 @@ export default function ValuationDetail({
                     </label>
                   </section>
 
-                  {/* PROGRAMAR VISITA */}
+                  {/* ========================================= */}
+                  {/* PROGRAMAR VISITA                          */}
+                  {/* ========================================= */}
 
                   <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
                       <CalendarDays size={18} className="text-purple-600" />
                       Visita al inmueble
                     </h3>
+
+                    {/* FECHA Y HORARIO */}
 
                     <label className="block">
                       <span className={labelClass}>
@@ -470,46 +585,98 @@ export default function ValuationDetail({
                       <input
                         type="datetime-local"
                         value={toLocalDateTime(data.visitDate)}
-                        onChange={(event) => {
-                          const value = event.target.value;
-
-                          handleChange({
-                            visitDate: value
-                              ? new Date(value).toISOString()
-                              : null,
-                          });
-                        }}
+                        onChange={(event) =>
+                          handleVisitDateChange(event.target.value)
+                        }
                         className={inputClass}
                       />
                     </label>
 
+                    {/* INFORMACIÓN DE LA VISITA */}
+
                     {data.visitDate && (
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <p className="text-xs text-purple-700">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-purple-700">
                           {formatContactDate(data.visitDate)}
                         </p>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleChange({
-                              status: "visita_programada",
-                            })
-                          }
-                          className="rounded-lg bg-purple-100 px-3 py-2 text-xs font-semibold text-purple-700 hover:bg-purple-200"
-                        >
-                          Marcar visita programada
-                        </button>
+                        {data.status === "visita_programada" ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 px-3 py-2 text-xs font-semibold text-emerald-700">
+                            <CheckCircle2 size={15} />
+                            Visita programada
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleScheduleVisit}
+                            className="rounded-lg bg-purple-100 px-3 py-2 text-xs font-semibold text-purple-700 transition-colors hover:bg-purple-200"
+                          >
+                            Marcar visita programada
+                          </button>
+                        )}
                       </div>
                     )}
 
-                    <p className="mt-3 text-xs text-slate-500">
+                    {/* DESCRIPCIÓN */}
+
+                    <p className="mt-3 text-xs leading-relaxed text-slate-500">
                       Registrá cuándo se realizará la visita para evaluar el
-                      inmueble.
+                      inmueble. Al seleccionar una fecha, la solicitud cambiará
+                      automáticamente al estado Visita programada.
                     </p>
+
+                    {/* INFORMACIÓN DE AGENDA */}
+
+                    {data.status === "visita_programada" && data.visitDate && (
+                      <div className="mt-4 flex items-start gap-2 rounded-lg border border-purple-100 bg-purple-50 p-3">
+                        <CalendarDays
+                          size={17}
+                          className="shrink-0 text-purple-600"
+                        />
+
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-purple-800">
+                            Integración con Agenda
+                          </p>
+
+                          <p className="mt-1 text-xs leading-relaxed text-purple-700">
+                            Al guardar los cambios, la visita aparecerá
+                            automáticamente en Agenda. El sistema generará los
+                            recordatorios correspondientes según su fecha y
+                            horario.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* ADVERTENCIA DE ESTADO */}
+
+                    {data.visitDate && data.status !== "visita_programada" && (
+                      <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-100 bg-amber-50 p-3">
+                        <AlertCircle
+                          size={17}
+                          className="shrink-0 text-amber-600"
+                        />
+
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-amber-800">
+                            Recordatorios desactivados
+                          </p>
+
+                          <p className="mt-1 text-xs leading-relaxed text-amber-700">
+                            La visita tiene una fecha registrada, pero la
+                            solicitud no se encuentra en estado Visita
+                            programada. No se generarán recordatorios mientras
+                            mantenga este estado.
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </section>
 
-                  {/* OBSERVACIONES */}
+                  {/* ========================================= */}
+                  {/* OBSERVACIONES                             */}
+                  {/* ========================================= */}
 
                   <label className="block">
                     <span className={labelClass}>Observaciones internas</span>
@@ -527,9 +694,11 @@ export default function ValuationDetail({
                     />
                   </label>
 
-                  {/* FECHA DE FINALIZACIÓN */}
+                  {/* ========================================= */}
+                  {/* FECHA DE FINALIZACIÓN                     */}
+                  {/* ========================================= */}
 
-                  {data.completedAt && (
+                  {data.status === "completada" && data.completedAt && (
                     <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                       <CheckCircle2
                         size={20}
@@ -556,6 +725,8 @@ export default function ValuationDetail({
 
               {activeTab === "valuation" && (
                 <>
+                  {/* VALOR ESTIMADO */}
+
                   <section>
                     <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
                       <Calculator size={18} className="text-blue-600" />
@@ -563,6 +734,8 @@ export default function ValuationDetail({
                     </h3>
 
                     <div className="grid grid-cols-3 gap-3">
+                      {/* MONEDA */}
+
                       <label>
                         <span className={labelClass}>Moneda</span>
 
@@ -581,6 +754,8 @@ export default function ValuationDetail({
                           <option value="ARS">ARS</option>
                         </select>
                       </label>
+
+                      {/* IMPORTE */}
 
                       <label className="col-span-2">
                         <span className={labelClass}>
@@ -608,7 +783,9 @@ export default function ValuationDetail({
                     </div>
                   </section>
 
-                  {/* VISTA PREVIA DEL VALOR */}
+                  {/* ========================================= */}
+                  {/* VISTA PREVIA DEL VALOR                    */}
+                  {/* ========================================= */}
 
                   <section className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-5">
                     <p className="text-xs font-medium text-emerald-700">
@@ -629,7 +806,9 @@ export default function ValuationDetail({
                     </p>
                   </section>
 
-                  {/* FUNDAMENTOS */}
+                  {/* ========================================= */}
+                  {/* FUNDAMENTOS                               */}
+                  {/* ========================================= */}
 
                   <label className="block">
                     <span className={labelClass}>
@@ -649,7 +828,9 @@ export default function ValuationDetail({
                     />
                   </label>
 
-                  {/* COMPLETAR TASACIÓN */}
+                  {/* ========================================= */}
+                  {/* COMPLETAR TASACIÓN                        */}
+                  {/* ========================================= */}
 
                   <div className="rounded-xl border border-slate-200 p-4">
                     <h3 className="text-sm font-semibold text-slate-800">
@@ -665,14 +846,13 @@ export default function ValuationDetail({
                     <button
                       type="button"
                       disabled={
+                        data.status === "completada" ||
                         data.estimatedValue === null ||
                         !Number.isFinite(data.estimatedValue) ||
                         data.estimatedValue <= 0
                       }
                       onClick={() => {
-                        handleChange({
-                          status: "completada",
-                        });
+                        handleStatusChange("completada");
 
                         toast.info(
                           "Guardá los cambios para completar la tasación",
@@ -688,6 +868,8 @@ export default function ValuationDetail({
                     </button>
                   </div>
 
+                  {/* INFORMACIÓN */}
+
                   <div className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-xs leading-relaxed text-blue-700">
                     <Info size={17} className="shrink-0" />
                     El valor es determinado manualmente por la inmobiliaria. El
@@ -696,6 +878,10 @@ export default function ValuationDetail({
                 </>
               )}
             </fieldset>
+
+            {/* ========================================= */}
+            {/* MENSAJE DE ERROR                          */}
+            {/* ========================================= */}
 
             {error && (
               <div
@@ -709,9 +895,13 @@ export default function ValuationDetail({
             )}
           </div>
 
-          {/* ACCIONES */}
+          {/* ========================================= */}
+          {/* ACCIONES                                  */}
+          {/* ========================================= */}
 
           <footer className="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-4">
+            {/* ELIMINAR */}
+
             <button
               type="button"
               disabled={busy}
@@ -725,6 +915,8 @@ export default function ValuationDetail({
               )}
               Eliminar
             </button>
+
+            {/* GUARDAR */}
 
             <div className="flex items-center gap-3">
               {dirty && (

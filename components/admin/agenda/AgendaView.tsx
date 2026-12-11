@@ -11,7 +11,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { getAgendaEvents } from "@/services/agendaService";
+import { getAgendaEvents, getAgendaEventById } from "@/services/agendaService";
+import { toast } from "sonner";
 
 import type { AgendaEvent, AgendaStats } from "@/types/agenda";
 
@@ -90,7 +91,23 @@ function calculateStats(events: AgendaEvent[]): AgendaStats {
 
   return stats;
 }
+/* ========================================= */
+/* VALIDAR FECHA DE NAVEGACIÓN               */
+/* ========================================= */
 
+function isValidNavigationDate(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T12:00:00Z`);
+
+  if (Number.isNaN(date.getTime())) {
+    return false;
+  }
+
+  return date.toISOString().slice(0, 10) === value;
+}
 /* ========================================= */
 /* COMPONENTE PRINCIPAL                      */
 /* ========================================= */
@@ -103,7 +120,9 @@ export default function AgendaView() {
   const router = useRouter();
 
   const searchParams = useSearchParams();
+  const dateFromUrl = searchParams.get("date");
 
+  const eventIdFromUrl = searchParams.get("event");
   /* ======================================= */
   /* GESTIÓN DE COMPROMISOS                  */
   /* ======================================= */
@@ -197,6 +216,112 @@ export default function AgendaView() {
       window.clearTimeout(timeout);
     };
   }, [selectedDate, searchParams, router]);
+  /* ======================================= */
+  /* NAVEGACIÓN DESDE NOTIFICACIONES         */
+  /* ======================================= */
+
+  useEffect(() => {
+    if (!dateFromUrl && !eventIdFromUrl) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const timeout = window.setTimeout(async () => {
+      try {
+        let targetDate = isValidNavigationDate(dateFromUrl)
+          ? dateFromUrl
+          : getTodayDateKey();
+
+        let targetEvent: AgendaEvent | null = null;
+
+        /* ================================= */
+        /* OBTENER COMPROMISO                */
+        /* ================================= */
+
+        if (eventIdFromUrl) {
+          targetEvent = await getAgendaEventById(
+            eventIdFromUrl,
+            controller.signal,
+          );
+
+          if (controller.signal.aborted) {
+            return;
+          }
+
+          const eventDate = getDateKey(targetEvent.startDate);
+
+          if (isValidNavigationDate(eventDate)) {
+            targetDate = eventDate;
+          }
+        }
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        /* ================================= */
+        /* ACTUALIZAR CALENDARIO             */
+        /* ================================= */
+
+        setToday(getTodayDateKey());
+
+        setSelectedDate(targetDate);
+
+        setMonth(getCalendarMonth(targetDate));
+
+        /* ================================= */
+        /* RESTABLECER FILTROS               */
+        /* ================================= */
+
+        setFilters(INITIAL_AGENDA_FILTERS);
+
+        setDebouncedSearch("");
+
+        /* ================================= */
+        /* ACTUALIZAR COMPROMISOS            */
+        /* ================================= */
+
+        setRefreshKey((previous) => previous + 1);
+
+        /* ================================= */
+        /* CERRAR FORMULARIOS                */
+        /* ================================= */
+
+        setFormOpen(false);
+
+        setEditingEvent(null);
+
+        /* ================================= */
+        /* ABRIR DETALLE                     */
+        /* ================================= */
+
+        setSelectedEvent(targetEvent);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo abrir el compromiso",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          router.replace("/admin/agenda", {
+            scroll: false,
+          });
+        }
+      }
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timeout);
+
+      controller.abort();
+    };
+  }, [dateFromUrl, eventIdFromUrl, router]);
 
   /* ======================================= */
   /* DEBOUNCE DEL BUSCADOR                   */

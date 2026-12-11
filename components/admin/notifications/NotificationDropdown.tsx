@@ -10,9 +10,11 @@ import {
   X,
   AlertCircle,
   LoaderCircle,
+  ArrowRight,
 } from "lucide-react";
 
 import { useNotifications } from "./NotificationProvider";
+import Link from "next/link";
 
 import NotificationItem from "./NotificationItem";
 
@@ -471,33 +473,50 @@ export default function NotificationDropdown({ onClose }: Props) {
 
       <div
         className="
-          shrink-0 border-t border-slate-100
-          bg-slate-50/60 px-4 py-3
-          text-center
-        "
+    shrink-0 border-t border-slate-100
+    bg-slate-50/60 px-4 py-3
+  "
       >
-        <p className="text-xs font-medium text-slate-600">
-          Mostrando {visibleNotifications.length} de {total}
-        </p>
+        <div className="text-center">
+          <p className="text-xs font-medium text-slate-600">
+            Mostrando {visibleNotifications.length} de {total}
+          </p>
 
-        <div
-          className="
-            mt-1 flex items-center
-            justify-center gap-1.5
-            text-[10px] text-slate-400
-          "
-        >
-          <span
-            className={`
-              h-1.5 w-1.5 rounded-full
-              ${currentError ? "bg-red-500" : "bg-emerald-500"}
-            `}
-          />
+          <div
+            className="
+        mt-1 flex items-center
+        justify-center gap-1.5
+        text-[10px] text-slate-400
+      "
+          >
+            <span
+              className={`
+          h-1.5 w-1.5 rounded-full
+          ${currentError ? "bg-red-500" : "bg-emerald-500"}
+        `}
+            />
 
-          {currentError
-            ? "Error de sincronización"
-            : "Actualización automática cada 30 segundos"}
+            {currentError
+              ? "Error de sincronización"
+              : "Actualización automática cada 30 segundos"}
+          </div>
         </div>
+
+        <Link
+          href="/admin/notificaciones"
+          onClick={onClose}
+          className="
+      mt-3 flex w-full items-center
+      justify-center gap-2 rounded-xl
+      border border-blue-100 bg-blue-50
+      px-4 py-2.5 text-xs font-semibold
+      text-blue-700 transition-colors
+      hover:bg-blue-100
+    "
+        >
+          Ver todas las notificaciones
+          <ArrowRight size={15} />
+        </Link>
       </div>
     </div>
   );

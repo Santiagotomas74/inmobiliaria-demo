@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 
 import { connectDB } from "@/lib/mongodb";
 
 import Contact from "@/models/Contact";
-
 import Property from "@/models/Property";
+
 import { createNotification } from "@/lib/notifications/createNotification";
+
+import { sendPublicRequestPush } from "@/lib/push/sendPublicRequestPush";
 
 import { publicContactSchema } from "@/validations/publicContact";
 
@@ -255,35 +257,56 @@ export async function POST(request: NextRequest) {
 
       followUpAt: null,
     });
-    /* ========================================= */
-    /* GENERAR NOTIFICACIÓN                      */
-    /* ========================================= */
+
+    /* ===================================== */
+    /* IDENTIFICADOR DE CONSULTA             */
+    /* ===================================== */
 
     const contactId = contact._id.toString();
+
+    /* ===================================== */
+    /* NOTIFICACIÓN INTERNA                  */
+    /* ===================================== */
 
     const notificationMessage = propertyTitle
       ? `${data.name} realizó una consulta por "${propertyTitle}".`
       : `${data.name} envió una nueva consulta general.`;
 
-    await createNotification({
-      type: "new_contact",
+    try {
+      await createNotification({
+        type: "new_contact",
 
-      module: "contacts",
+        module: "contacts",
 
-      title: propertyTitle
-        ? "Nueva consulta por propiedad"
-        : "Nueva consulta recibida",
+        title: propertyTitle
+          ? "Nueva consulta por propiedad"
+          : "Nueva consulta recibida",
 
-      message: notificationMessage,
+        message: notificationMessage,
 
-      entityId: contactId,
+        entityId: contactId,
 
-      href: "/admin/consultas",
+        href: `/admin/consultas?id=${contactId}`,
 
-      priority: "normal",
+        priority: "normal",
 
-      deduplicationKey: `contact:${contactId}`,
+        deduplicationKey: `contact:${contactId}`,
+      });
+    } catch {
+      console.error("[CONTACT] No se pudo generar la notificación interna.");
+    }
+
+    /* ===================================== */
+    /* NOTIFICACIÓN WEB PUSH                 */
+    /* ===================================== */
+
+    after(async () => {
+      await sendPublicRequestPush({
+        type: "contact",
+        entityId: contactId,
+      });
     });
+
     /* ===================================== */
     /* RESPUESTA                             */
     /* ===================================== */

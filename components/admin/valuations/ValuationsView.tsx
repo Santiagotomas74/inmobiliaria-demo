@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   ClipboardList,
@@ -31,6 +33,7 @@ import { toast } from "sonner";
 
 import {
   getValuations,
+  getValuationById,
   markValuationAsRead,
   deleteValuation,
 } from "@/services/valuationService";
@@ -94,6 +97,12 @@ const INITIAL_FILTERS: ValuationFilters = {
 /* ========================================= */
 
 export default function ValuationsView() {
+  const router = useRouter();
+
+  const searchParams = useSearchParams();
+
+  const valuationIdFromUrl = searchParams.get("id");
+
   const [valuations, setValuations] = useState<Valuation[]>([]);
 
   const [stats, setStats] = useState<ValuationStats>(INITIAL_STATS);
@@ -220,36 +229,91 @@ export default function ValuationsView() {
     });
   }
 
-  function refreshValuations() {
+  const refreshValuations = useCallback(() => {
     setRefreshKey((previous) => previous + 1);
-  }
+  }, []);
 
   /* ========================================= */
   /* ABRIR DETALLE                            */
   /* ========================================= */
 
-  function openValuation(valuation: Valuation) {
-    setSelectedValuation(valuation);
+  const openValuation = useCallback(
+    (valuation: Valuation) => {
+      setSelectedValuation(valuation);
 
-    if (!valuation.isRead) {
-      void markValuationAsRead(valuation._id)
-        .then((updated) => {
-          setSelectedValuation((previous) =>
-            previous?._id === updated._id
-              ? {
-                  ...previous,
-                  isRead: true,
-                }
-              : previous,
-          );
+      if (!valuation.isRead) {
+        void markValuationAsRead(valuation._id)
+          .then((updated) => {
+            setSelectedValuation((previous) =>
+              previous?._id === updated._id
+                ? {
+                    ...previous,
 
-          refreshValuations();
-        })
-        .catch(() => {
-          toast.error("No se pudo marcar la tasación como leída");
-        });
+                    isRead: true,
+                  }
+                : previous,
+            );
+
+            refreshValuations();
+          })
+          .catch(() => {
+            toast.error("No se pudo marcar la tasación como leída");
+          });
+      }
+    },
+    [refreshValuations],
+  );
+
+  /* ========================================= */
+  /* ABRIR TASACIÓN DESDE NOTIFICACIÓN         */
+  /* ========================================= */
+
+  useEffect(() => {
+    if (!valuationIdFromUrl) {
+      return;
     }
-  }
+
+    const controller = new AbortController();
+
+    async function loadValuationFromNotification() {
+      try {
+        const valuation = await getValuationById(
+          valuationIdFromUrl!,
+          controller.signal,
+        );
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setShowCreate(false);
+
+        openValuation(valuation);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo abrir la tasación",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          router.replace("/admin/tasaciones", {
+            scroll: false,
+          });
+        }
+      }
+    }
+
+    void loadValuationFromNotification();
+
+    return () => {
+      controller.abort();
+    };
+  }, [valuationIdFromUrl, openValuation, router]);
 
   /* ========================================= */
   /* ELIMINAR TASACIÓN                         */
